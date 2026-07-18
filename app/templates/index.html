@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Sketcher Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { color-scheme: light; }
+    body { -webkit-tap-highlight-color: transparent; }
+    .touch-target { min-height: 4rem; touch-action: manipulation; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-950">
+  <div class="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-4 sm:px-6 lg:px-8">
+    <header class="rounded-3xl bg-gradient-to-br from-sky-700 to-indigo-800 p-5 text-white shadow-xl sm:p-8">
+      <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p class="text-sm font-semibold uppercase tracking-[0.24em] text-sky-100">Local Smart Sketcher GUI</p>
+          <h1 class="mt-2 text-3xl font-black tracking-tight sm:text-5xl">Ready the projector, then tap.</h1>
+          <p class="mt-3 max-w-2xl text-base text-sky-50 sm:text-lg">
+            Choose an image, check the local backend, scan nearby projectors, and send simple hardware commands.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3 md:min-w-[30rem]">
+          <section class="rounded-2xl bg-white/15 p-4 backdrop-blur" aria-labelledby="server-health-label">
+            <p id="server-health-label" class="font-semibold text-sky-100">Server health</p>
+            <p id="health-pill" class="mt-2 inline-flex rounded-full bg-amber-300 px-3 py-1 text-sm font-bold text-amber-950">Checking</p>
+            <p id="health-detail" class="mt-2 text-xs text-sky-50">Polling /api/health…</p>
+          </section>
+          <section class="rounded-2xl bg-white/15 p-4 backdrop-blur" aria-labelledby="connection-label">
+            <p id="connection-label" class="font-semibold text-sky-100">Connection</p>
+            <p id="connection-pill" class="mt-2 inline-flex rounded-full bg-slate-200 px-3 py-1 text-sm font-bold text-slate-900">Unknown</p>
+            <p id="connection-detail" class="mt-2 text-xs text-sky-50">Browser link status pending.</p>
+          </section>
+          <section class="rounded-2xl bg-white/15 p-4 backdrop-blur" aria-labelledby="scan-state-label">
+            <p id="scan-state-label" class="font-semibold text-sky-100">Scanning</p>
+            <p id="scan-pill" class="mt-2 inline-flex rounded-full bg-slate-200 px-3 py-1 text-sm font-bold text-slate-900">Idle</p>
+            <p id="last-checked" class="mt-2 text-xs text-sky-50">Not checked yet.</p>
+          </section>
+        </div>
+      </div>
+    </header>
+
+    <main class="grid flex-1 gap-4 py-4 lg:grid-cols-[1.15fr_0.85fr]">
+      <section class="space-y-4">
+        <article class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="upload-heading">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-700">Step 1</p>
+              <h2 id="upload-heading" class="text-2xl font-black">Choose artwork</h2>
+              <p class="mt-1 text-sm text-slate-600">Drag a photo here or use the file picker. Preview appears before upload.</p>
+            </div>
+            <span class="rounded-full bg-sky-50 px-3 py-1 text-sm font-semibold text-sky-800">Image upload</span>
+          </div>
+
+          <div
+            id="drop-zone"
+            class="mt-5 flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-sky-500 hover:bg-sky-50 focus:outline-none focus:ring-4 focus:ring-sky-200"
+            tabindex="0"
+            role="button"
+            aria-label="Drop an image file here or press enter to choose one">
+            <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-sky-100 text-3xl" aria-hidden="true">🖼️</div>
+            <p class="mt-4 text-lg font-bold">Drop image here</p>
+            <p class="mt-1 text-sm text-slate-600">PNG, JPEG, WEBP, GIF, or BMP from this device.</p>
+            <label for="file-input" class="touch-target mt-5 inline-flex items-center justify-center rounded-2xl bg-sky-700 px-6 py-4 text-base font-extrabold text-white shadow-sm transition hover:bg-sky-800 focus-within:ring-4 focus-within:ring-sky-200">
+              Pick image
+            </label>
+            <input id="file-input" class="sr-only" type="file" accept="image/*">
+          </div>
+
+          <div id="preview-card" class="mt-5 hidden rounded-3xl border border-slate-200 bg-white p-4">
+            <div class="grid gap-4 sm:grid-cols-[12rem_1fr] sm:items-start">
+              <img id="image-preview" class="h-48 w-full rounded-2xl bg-slate-100 object-contain ring-1 ring-slate-200 sm:h-40" alt="Selected image preview">
+              <div>
+                <p class="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">Selected file</p>
+                <p id="file-name" class="mt-1 break-all text-lg font-bold text-slate-950"></p>
+                <p id="file-detail" class="mt-1 text-sm text-slate-600"></p>
+                <button id="upload-button" type="button" class="touch-target mt-4 w-full rounded-2xl bg-emerald-600 px-6 py-4 text-lg font-black text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto">
+                  Upload to projector workflow
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="upload-status" class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700" role="status" aria-live="polite">
+            Waiting for an image.
+          </div>
+          <div id="upload-result" class="mt-4 hidden rounded-2xl border border-slate-200 bg-white p-4"></div>
+        </article>
+
+        <article class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="scan-heading">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-700">Step 2</p>
+              <h2 id="scan-heading" class="text-2xl font-black">Find projector</h2>
+              <p class="mt-1 text-sm text-slate-600">Scan nearby BLE devices and confirm name, address, and signal strength.</p>
+            </div>
+            <button id="scan-button" type="button" class="touch-target rounded-2xl bg-indigo-700 px-6 py-4 text-lg font-black text-white shadow-sm transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:bg-slate-300">
+              Scan devices
+            </button>
+          </div>
+          <div id="scan-status" class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700" role="status" aria-live="polite">
+            No scan has run yet.
+          </div>
+          <div id="device-list" class="mt-4 grid gap-3" aria-live="polite"></div>
+        </article>
+      </section>
+
+      <aside class="space-y-4">
+        <article class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="controls-heading">
+          <p class="text-sm font-semibold uppercase tracking-[0.2em] text-rose-700">Step 3</p>
+          <h2 id="controls-heading" class="text-2xl font-black">Hardware controls</h2>
+          <p class="mt-1 text-sm text-slate-600">Large touch buttons for quick use beside the projector.</p>
+          <div class="mt-5 grid gap-3">
+            <button type="button" data-device-action="previous" class="touch-target rounded-3xl bg-slate-800 px-6 py-5 text-left text-xl font-black text-white shadow-sm transition hover:bg-slate-950 disabled:cursor-wait disabled:bg-slate-400">
+              ← Previous
+              <span class="block text-sm font-semibold text-slate-200">POST /api/device/previous</span>
+            </button>
+            <button type="button" data-device-action="replay" class="touch-target rounded-3xl bg-rose-600 px-6 py-5 text-left text-xl font-black text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-wait disabled:bg-slate-400">
+              ↻ Replay
+              <span class="block text-sm font-semibold text-rose-100">POST /api/device/replay</span>
+            </button>
+            <button type="button" data-device-action="next" class="touch-target rounded-3xl bg-slate-800 px-6 py-5 text-left text-xl font-black text-white shadow-sm transition hover:bg-slate-950 disabled:cursor-wait disabled:bg-slate-400">
+              Next →
+              <span class="block text-sm font-semibold text-slate-200">POST /api/device/next</span>
+            </button>
+          </div>
+          <div id="action-status" class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700" role="status" aria-live="polite">
+            Controls are ready.
+          </div>
+          <div id="action-result" class="mt-4 hidden rounded-2xl border border-slate-200 bg-white p-4"></div>
+        </article>
+
+        <article class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="tips-heading">
+          <h2 id="tips-heading" class="text-xl font-black">Near-hardware checklist</h2>
+          <ul class="mt-3 space-y-3 text-sm text-slate-700">
+            <li class="flex gap-3"><span aria-hidden="true">✅</span><span>Keep the browser and projector close while scanning.</span></li>
+            <li class="flex gap-3"><span aria-hidden="true">✅</span><span>Wait for a healthy backend before upload or controls.</span></li>
+            <li class="flex gap-3"><span aria-hidden="true">✅</span><span>If an endpoint returns an error, it appears below the matching panel.</span></li>
+          </ul>
+        </article>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const healthPill = $("health-pill");
+    const healthDetail = $("health-detail");
+    const connectionPill = $("connection-pill");
+    const connectionDetail = $("connection-detail");
+    const scanPill = $("scan-pill");
+    const lastChecked = $("last-checked");
+    const dropZone = $("drop-zone");
+    const fileInput = $("file-input");
+    const previewCard = $("preview-card");
+    const imagePreview = $("image-preview");
+    const fileName = $("file-name");
+    const fileDetail = $("file-detail");
+    const uploadButton = $("upload-button");
+    const uploadStatus = $("upload-status");
+    const uploadResult = $("upload-result");
+    const scanButton = $("scan-button");
+    const scanStatus = $("scan-status");
+    const deviceList = $("device-list");
+    const actionStatus = $("action-status");
+    const actionResult = $("action-result");
+    let selectedFile = null;
+    let previewUrl = null;
+
+    function pill(element, text, classes) {
+      element.textContent = text;
+      element.className = `mt-2 inline-flex rounded-full px-3 py-1 text-sm font-bold ${classes}`;
+    }
+
+    function setPanel(element, text, tone = "neutral") {
+      const tones = {
+        neutral: "bg-slate-50 text-slate-700",
+        good: "bg-emerald-50 text-emerald-900",
+        warn: "bg-amber-50 text-amber-950",
+        bad: "bg-rose-50 text-rose-900",
+        busy: "bg-sky-50 text-sky-900"
+      };
+      element.className = `mt-4 rounded-2xl p-4 text-sm ${tones[tone] || tones.neutral}`;
+      element.textContent = text;
+    }
+
+    function readablePayload(payload) {
+      if (payload == null || payload === "") return "No response body.";
+      if (typeof payload === "string") return payload;
+      if (typeof payload === "object") {
+        const status = payload.status || payload.state || payload.message || payload.detail;
+        if (typeof status === "string") return status;
+        return JSON.stringify(payload);
+      }
+      return String(payload);
+    }
+
+    function explicitError(payload, fallback) {
+      if (!payload) return fallback;
+      if (typeof payload === "string") return payload;
+      if (payload.detail) return Array.isArray(payload.detail) ? JSON.stringify(payload.detail) : String(payload.detail);
+      if (payload.error) return String(payload.error);
+      if (payload.message) return String(payload.message);
+      return fallback;
+    }
+
+    async function parseResponse(response) {
+      const text = await response.text();
+      if (!text) return null;
+      try { return JSON.parse(text); } catch { return text; }
+    }
+
+    async function requestJson(url, options = {}) {
+      const response = await fetch(url, options);
+      const payload = await parseResponse(response);
+      if (!response.ok) {
+        throw new Error(explicitError(payload, `${response.status} ${response.statusText}`));
+      }
+      return payload;
+    }
+
+    function renderObject(container, title, payload) {
+      container.innerHTML = "";
+      container.classList.remove("hidden");
+      const heading = document.createElement("h3");
+      heading.className = "text-base font-black text-slate-950";
+      heading.textContent = title;
+      container.appendChild(heading);
+
+      const data = payload && typeof payload === "object" && !Array.isArray(payload) && payload.metadata ? payload.metadata : payload;
+      if (data && typeof data === "object" && !Array.isArray(data)) {
+        const list = document.createElement("dl");
+        list.className = "mt-3 grid gap-2";
+        Object.entries(data).forEach(([key, value]) => {
+          const row = document.createElement("div");
+          row.className = "rounded-xl bg-slate-50 p-3";
+          const dt = document.createElement("dt");
+          dt.className = "text-xs font-bold uppercase tracking-wide text-slate-500";
+          dt.textContent = key;
+          const dd = document.createElement("dd");
+          dd.className = "mt-1 break-words text-sm font-semibold text-slate-900";
+          dd.textContent = typeof value === "object" ? JSON.stringify(value) : String(value);
+          row.append(dt, dd);
+          list.appendChild(row);
+        });
+        container.appendChild(list);
+      } else {
+        const pre = document.createElement("pre");
+        pre.className = "mt-3 overflow-auto rounded-xl bg-slate-950 p-3 text-xs text-slate-50";
+        pre.textContent = readablePayload(data);
+        container.appendChild(pre);
+      }
+    }
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes)) return "";
+      const units = ["B", "KB", "MB", "GB"];
+      let value = bytes;
+      let unit = 0;
+      while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit += 1;
+      }
+      return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
+    }
+
+    async function pollHealth() {
+      pill(healthPill, "Checking", "bg-amber-300 text-amber-950");
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
+      try {
+        const payload = await requestJson("/api/health", { cache: "no-store", signal: controller.signal });
+        pill(healthPill, "Healthy", "bg-emerald-300 text-emerald-950");
+        healthDetail.textContent = readablePayload(payload);
+        if (navigator.onLine) {
+          pill(connectionPill, "Connected", "bg-emerald-300 text-emerald-950");
+          connectionDetail.textContent = "Browser can reach the local backend.";
+        }
+      } catch (error) {
+        pill(healthPill, "Unavailable", "bg-rose-300 text-rose-950");
+        healthDetail.textContent = error.name === "AbortError" ? "Health check timed out." : error.message;
+        pill(connectionPill, navigator.onLine ? "Backend offline" : "Browser offline", "bg-rose-300 text-rose-950");
+        connectionDetail.textContent = navigator.onLine ? "The page loaded, but /api/health did not respond." : "Reconnect this device to the network.";
+      } finally {
+        clearTimeout(timeout);
+        lastChecked.textContent = `Last checked ${new Date().toLocaleTimeString()}`;
+      }
+    }
+
+    function setScanState(text, tone = "idle") {
+      const classes = {
+        idle: "bg-slate-200 text-slate-900",
+        busy: "bg-sky-300 text-sky-950",
+        good: "bg-emerald-300 text-emerald-950",
+        bad: "bg-rose-300 text-rose-950"
+      };
+      pill(scanPill, text, classes[tone] || classes.idle);
+    }
+
+    function selectFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        setPanel(uploadStatus, "Please choose an image file before uploading.", "bad");
+        return;
+      }
+      selectedFile = file;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      imagePreview.src = previewUrl;
+      fileName.textContent = file.name;
+      fileDetail.textContent = `${file.type || "Image"} · ${formatBytes(file.size)}`;
+      previewCard.classList.remove("hidden");
+      uploadResult.classList.add("hidden");
+      uploadButton.disabled = false;
+      setPanel(uploadStatus, "Preview ready. Tap upload when the projector workflow is ready.", "good");
+    }
+
+    async function uploadSelectedFile() {
+      if (!selectedFile) {
+        setPanel(uploadStatus, "Choose an image first.", "bad");
+        return;
+      }
+      uploadButton.disabled = true;
+      setPanel(uploadStatus, "Uploading image to /api/upload…", "busy");
+      const formData = new FormData();
+      formData.append("file", selectedFile, selectedFile.name);
+      try {
+        const payload = await requestJson("/api/upload", { method: "POST", body: formData });
+        setPanel(uploadStatus, "Upload complete. Backend metadata is shown below.", "good");
+        renderObject(uploadResult, "Processed metadata", payload);
+      } catch (error) {
+        uploadResult.classList.add("hidden");
+        setPanel(uploadStatus, `Upload failed: ${error.message}`, "bad");
+      } finally {
+        uploadButton.disabled = false;
+      }
+    }
+
+    function deviceValue(device, keys, fallback = "Unknown") {
+      for (const key of keys) {
+        if (device && device[key] != null && device[key] !== "") return device[key];
+      }
+      return fallback;
+    }
+
+    function renderDevices(payload) {
+      deviceList.innerHTML = "";
+      const devices = Array.isArray(payload) ? payload : (payload && (payload.devices || payload.results || payload.found)) || [];
+      if (!Array.isArray(devices) || devices.length === 0) {
+        deviceList.innerHTML = '<div class="rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-950">No devices were returned by the scan.</div>';
+        return 0;
+      }
+      devices.forEach((device) => {
+        const card = document.createElement("article");
+        card.className = "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm";
+        const name = deviceValue(device, ["name", "local_name", "device_name"], "Unnamed device");
+        const address = deviceValue(device, ["address", "addr", "mac", "id"], "No address");
+        const rssi = deviceValue(device, ["rssi", "RSSI", "signal"], "RSSI unknown");
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-black text-slate-950"></h3>
+              <p class="mt-1 break-all font-mono text-sm text-slate-600"></p>
+            </div>
+            <span class="shrink-0 rounded-full bg-indigo-50 px-3 py-1 text-sm font-bold text-indigo-800"></span>
+          </div>`;
+        card.querySelector("h3").textContent = String(name);
+        card.querySelector("p").textContent = String(address);
+        card.querySelector("span").textContent = String(rssi).includes("dBm") ? String(rssi) : `${rssi} dBm`;
+        deviceList.appendChild(card);
+      });
+      return devices.length;
+    }
+
+    async function scanDevices() {
+      scanButton.disabled = true;
+      setScanState("Scanning", "busy");
+      setPanel(scanStatus, "Scanning for nearby Smart Sketcher devices…", "busy");
+      try {
+        const payload = await requestJson("/api/scan", { method: "POST" });
+        const count = renderDevices(payload);
+        setScanState(count ? "Found" : "No devices", count ? "good" : "bad");
+        setPanel(scanStatus, count ? `Scan complete. Found ${count} device${count === 1 ? "" : "s"}.` : "Scan complete, but no devices were found.", count ? "good" : "warn");
+      } catch (error) {
+        deviceList.innerHTML = "";
+        setScanState("Failed", "bad");
+        setPanel(scanStatus, `Scan failed: ${error.message}`, "bad");
+      } finally {
+        scanButton.disabled = false;
+      }
+    }
+
+    async function sendDeviceAction(action, button) {
+      const buttons = [...document.querySelectorAll("[data-device-action]")];
+      buttons.forEach((control) => control.disabled = true);
+      setPanel(actionStatus, `Sending ${action} command…`, "busy");
+      try {
+        const payload = await requestJson(`/api/device/${action}`, { method: "POST" });
+        setPanel(actionStatus, `${button.textContent.trim().split(/\s+/)[0]} command completed.`, "good");
+        renderObject(actionResult, "Device response", payload);
+      } catch (error) {
+        actionResult.classList.add("hidden");
+        setPanel(actionStatus, `${action} failed: ${error.message}`, "bad");
+      } finally {
+        buttons.forEach((control) => control.disabled = false);
+      }
+    }
+
+    dropZone.addEventListener("click", (event) => {
+      if (event.target !== fileInput && !event.target.closest("label")) fileInput.click();
+    });
+    dropZone.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        fileInput.click();
+      }
+    });
+    ["dragenter", "dragover"].forEach((type) => {
+      dropZone.addEventListener(type, (event) => {
+        event.preventDefault();
+        dropZone.classList.add("border-sky-500", "bg-sky-50", "ring-4", "ring-sky-100");
+      });
+    });
+    ["dragleave", "drop"].forEach((type) => {
+      dropZone.addEventListener(type, (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("border-sky-500", "bg-sky-50", "ring-4", "ring-sky-100");
+      });
+    });
+    dropZone.addEventListener("drop", (event) => selectFile(event.dataTransfer.files[0]));
+    fileInput.addEventListener("change", (event) => selectFile(event.target.files[0]));
+    uploadButton.addEventListener("click", uploadSelectedFile);
+    scanButton.addEventListener("click", scanDevices);
+    document.querySelectorAll("[data-device-action]").forEach((button) => {
+      button.addEventListener("click", () => sendDeviceAction(button.dataset.deviceAction, button));
+    });
+    window.addEventListener("online", pollHealth);
+    window.addEventListener("offline", () => {
+      pill(connectionPill, "Browser offline", "bg-rose-300 text-rose-950");
+      connectionDetail.textContent = "Reconnect this device to the network.";
+    });
+
+    uploadButton.disabled = true;
+    setScanState("Idle");
+    pollHealth();
+    setInterval(pollHealth, 5000);
+  </script>
+</body>
+</html>

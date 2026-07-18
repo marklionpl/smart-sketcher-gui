@@ -7,11 +7,14 @@ safe service boundary for future BLE/upload integration.
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import hashlib
+import ipaddress
 import importlib.util
 import logging
 import os
+import socket
 import sys
 import threading
 import uuid
@@ -77,6 +80,8 @@ MAX_MULTIPART_BYTES = MAX_IMAGE_UPLOAD_BYTES + (64 * 1024)
 MAX_SOURCE_PIXELS = 40_000_000
 
 ALLOWED_DEVICE_ACTIONS = set(DEVICE_COMMAND_BYTES)
+ALL_INTERFACES_HOSTS = {"0.0.0.0", "::"}
+DISABLED_BROWSER_VALUES = {"0", "false", "no", "off"}
 
 
 def _configure_logging() -> logging.Logger:
@@ -1428,35 +1433,152 @@ async def device_action(action: str) -> JSONResponse:
         return _projector_error_response(exc)
 
 
-def run() -> None:
+def _binds_to_all_interfaces(host: str) -> bool:
+    return host.strip().lower() in ALL_INTERFACES_HOSTS
+
+
+def _format_url(host: str, port: int) -> str:
+    url_host = host
+    if ":" in url_host and not url_host.startswith("["):
+        url_host = f"[{url_host}]"
+    return f"http://{url_host}:{port}"
+
+
+def _browser_url(host: str, port: int) -> str:
+    if host == "0.0.0.0":
+        return _format_url("127.0.0.1", port)
+    if host == "::":
+        return _format_url("::1", port)
+    return _format_url(host, port)
+
+
+def _is_network_ipv4_address(address: str) -> bool:
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        logger.info(
+            "network.local_address_ignored",
+            extra={"event": "local_address_ignored", "address": address},
+        )
+        return False
+    return (
+        parsed.version == 4
+        and not parsed.is_loopback
+        and not parsed.is_link_local
+        and not parsed.is_multicast
+        and not parsed.is_unspecified
+    )
+
+
+def _discover_lan_addresses() -> list[str]:
+    addresses: set[str] = set()
+    hostnames = {socket.gethostname(), socket.getfqdn()}
+    for hostname in sorted(hostnames):
+        if not hostname:
+            continue
+        try:
+            infos = socket.getaddrinfo(hostname, None, socket.AF_INET, socket.SOCK_STREAM)
+        except OSError as exc:
+            logger.info(
+                "network.local_address_lookup_failed",
+                extra={
+                    "event": "local_address_lookup_failed",
+                    "hostname": hostname,
+                    "error": str(exc),
+                },
+            )
+            continue
+        for info in infos:
+            sockaddr = info[4]
+            if not sockaddr:
+                continue
+            address = sockaddr[0]
+            if _is_network_ipv4_address(address):
+                addresses.add(address)
+    return sorted(addresses, key=lambda address: int(ipaddress.ip_address(address)))
+
+
+def _lan_urls(host: str, port: int) -> list[str]:
+    if not _binds_to_all_interfaces(host):
+        return []
+    return [_format_url(address, port) for address in _discover_lan_addresses()]
+
+
+def _port_arg(value: str) -> int:
+    try:
+        port = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be an integer") from exc
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError("must be between 1 and 65535")
+    return port
+
+
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run the smART sketcher GUI server.")
+    host_group = parser.add_mutually_exclusive_group()
+    host_group.add_argument("--host", help="Bind to this host instead of SMART_SKETCHER_HOST.")
+    host_group.add_argument(
+        "--lan",
+        action="store_true",
+        help="Bind to 0.0.0.0 so phones and tablets on the same trusted LAN can connect.",
+    )
+    parser.add_argument("--port", type=_port_arg, help="Bind to this port instead of SMART_SKETCHER_PORT.")
+    parser.add_argument("--no-browser", action="store_true", help="Do not open the dashboard browser tab.")
+    return parser.parse_args(argv)
+
+
+def run(
+    *,
+    host: str | None = None,
+    port: int | None = None,
+    open_browser: bool | None = None,
+) -> None:
     """Run Uvicorn with the standard asyncio loop, never uvloop."""
 
     import uvicorn
 
-    host = os.getenv("SMART_SKETCHER_HOST", "127.0.0.1")
-    port = int(os.getenv("SMART_SKETCHER_PORT", "8000"))
-    url = f"http://{host}:{port}"
-    open_browser = os.getenv("SMART_SKETCHER_OPEN_BROWSER", "1").strip().lower()
+    resolved_host = (host or os.getenv("SMART_SKETCHER_HOST", "127.0.0.1")).strip()
+    if not resolved_host:
+        resolved_host = "127.0.0.1"
+    resolved_port = port if port is not None else int(os.getenv("SMART_SKETCHER_PORT", "8000"))
+    url = _browser_url(resolved_host, resolved_port)
+    network_urls = _lan_urls(resolved_host, resolved_port)
+    if open_browser is None:
+        open_browser_setting = os.getenv("SMART_SKETCHER_OPEN_BROWSER", "1").strip().lower()
+        should_open_browser = open_browser_setting not in DISABLED_BROWSER_VALUES
+    else:
+        should_open_browser = open_browser
     logger.info(
         "server.starting",
         extra={
             "event": "server_starting",
-            "host": host,
-            "port": port,
+            "host": resolved_host,
+            "port": resolved_port,
             "loop": "asyncio",
             "url": url,
+            "network_urls": network_urls,
         },
     )
     print(f"Smart Sketcher GUI running at {url}")
-    if open_browser not in {"0", "false", "no", "off"}:
+    if _binds_to_all_interfaces(resolved_host):
+        if network_urls:
+            print("Phone/LAN URLs:")
+            for network_url in network_urls:
+                print(f"  {network_url}")
+        else:
+            print("Phone/LAN access is enabled, but no LAN IPv4 address was detected.")
+    if should_open_browser:
         threading.Timer(1.0, webbrowser.open, args=(url,)).start()
-    uvicorn.run("app.main:app", host=host, port=port, loop="asyncio")
+    uvicorn.run("app.main:app", host=resolved_host, port=resolved_port, loop="asyncio")
 
 
 def main() -> None:
     """Console-script entry point used by ``uv run smart-sketcher-gui``."""
 
-    run()
+    args = _parse_args()
+    host = "0.0.0.0" if args.lan else args.host
+    run(host=host, port=args.port, open_browser=False if args.no_browser else None)
 
 
 if __name__ == "__main__":

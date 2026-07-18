@@ -28,10 +28,16 @@ From a terminal, you can run the same app directly:
 uv run smart-sketcher-gui
 ```
 
-By default the server binds to `127.0.0.1:8000` and opens a browser. To run without opening a browser:
+By default the server binds to `127.0.0.1:8000` and opens a browser. To expose it to phones or tablets on the same trusted LAN:
 
 ```powershell
-$env:SMART_SKETCHER_OPEN_BROWSER = "0"; uv run smart-sketcher-gui
+uv run smart-sketcher-gui --lan
+```
+
+LAN mode binds to `0.0.0.0`, opens the local dashboard on the PC, and prints phone-ready network URLs. To run without opening a browser:
+
+```powershell
+uv run smart-sketcher-gui --no-browser
 ```
 
 Optional runtime settings:

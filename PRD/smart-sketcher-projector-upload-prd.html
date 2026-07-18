@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Smart Sketcher Projector Upload PRD</title>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #5f6b7a;
+      --line: #d8e0ea;
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --ok: #047857;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.45;
+    }
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+    h1, h2, h3 {
+      line-height: 1.15;
+      margin: 0 0 12px;
+    }
+    h1 { font-size: 34px; }
+    h2 {
+      margin-top: 34px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--line);
+      font-size: 24px;
+    }
+    h3 { margin-top: 22px; font-size: 18px; }
+    p { margin: 8px 0 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+      margin: 16px 0;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .meta div {
+      background: #eef4ff;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 24px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #eef4ff;
+      font-weight: 700;
+    }
+    code {
+      background: #eef1f5;
+      border-radius: 4px;
+      padding: 1px 4px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    ul, ol { margin-top: 6px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .must { background: var(--danger); }
+    .should { background: var(--warn); }
+    .could { background: var(--accent); }
+    .done { background: var(--ok); }
+    .callout {
+      border-left: 5px solid var(--accent);
+      background: #eef4ff;
+    }
+    .warning {
+      border-left: 5px solid var(--danger);
+      background: #fff1f2;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Product Requirements Document: Physical Projector Upload &amp; Device Commands</h1>
+
+  <section class="card meta">
+    <div><span class="label">Document Status</span>Next-phase implementation PRD</div>
+    <div><span class="label">Created</span>2026-07-18</div>
+    <div><span class="label">Related Todo</span><code>projector-upload-prd</code></div>
+    <div><span class="label">Reference PRD</span><code>PRD\smart-sketcher-gui-prd.html</code></div>
+  </section>
+
+  <section>
+    <h2>1. Current Gap &amp; Product Problem</h2>
+    <div class="card warning">
+      <h3>Gap Statement</h3>
+      <p>
+        The current GUI does <strong>not</strong> upload artwork to the physical smART sketcher projector.
+        It lets the user select artwork, converts it locally to a queued <code>160 x 128</code> RGB565 payload,
+        scans nearby BLE devices, and exposes placeholder device buttons. The next phase must close the gap
+        between local conversion and actual BLE transfer/control.
+      </p>
+      <ul>
+        <li><code>app\main.py</code> currently processes <code>POST /api/upload</code> into in-memory RGB565 bytes and metadata only.</li>
+        <li><code>POST /api/scan</code> lists BLE devices but does not connect or validate projector GATT services.</li>
+        <li><code>POST /api/device/{action}</code> only accepts <code>next</code>, <code>previous</code>, and <code>replay</code>, then returns not-connected or not-implemented responses.</li>
+        <li><code>app\templates\index.html</code> calls local endpoints directly and has no real transfer progress or connection flow.</li>
+      </ul>
+    </div>
+
+    <h3>Outcome Required</h3>
+    <p>
+      A parent should be able to choose an image, connect to a nearby <code>smART_sketcher2.0</code> projector,
+      transfer the converted image over BLE, see reliable progress/cancel/retry feedback, and use safe connected
+      commands without terminal work or cloud services.
+    </p>
+  </section>
+
+  <section>
+    <h2>2. Goals, Success Metrics &amp; Non-goals</h2>
+    <table>
+      <thead>
+        <tr><th>Type</th><th>Requirement</th><th>Success Measure</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge must">Goal</span></td>
+          <td>Implement real BLE projector connection, validation, image upload, progress, cancel, and retry.</td>
+          <td>Mock BLE tests pass and at least one hardware test transfers a known image to a projector.</td>
+        </tr>
+        <tr>
+          <td><span class="badge must">Goal</span></td>
+          <td>Send connected device commands for <code>next</code>, <code>previous</code>, and <code>replay</code>.</td>
+          <td>Command bytes are verified against upstream behavior before enabling UI success messages.</td>
+        </tr>
+        <tr>
+          <td><span class="badge must">Goal</span></td>
+          <td>Keep all artwork, BLE addresses, logs, and transfer state local to the running process by default.</td>
+          <td>No default network egress beyond local browser-to-backend calls; no image is written to disk.</td>
+        </tr>
+        <tr>
+          <td><span class="badge must">Goal</span></td>
+          <td>Preserve JSON-shaped backend errors through <code>_json_error(...)</code>.</td>
+          <td>Frontend <code>explicitError(...)</code> shows friendly, actionable recovery text for each error class.</td>
+        </tr>
+        <tr>
+          <td><span class="badge should">Non-goal</span></td>
+          <td>Add accounts, cloud processing, telemetry, a remote service, or a database.</td>
+          <td>Implementation remains a local FastAPI app with process-local runtime state.</td>
+        </tr>
+        <tr>
+          <td><span class="badge should">Non-goal</span></td>
+          <td>Modify files under <code>smart_sketcher_tools\</code> or vendor upstream source into product modules.</td>
+          <td>Upstream remains untouched and optional; product code uses a local adapter boundary.</td>
+        </tr>
+        <tr>
+          <td><span class="badge should">Non-goal</span></td>
+          <td>Expose destructive, raw, or experimental commands in the parent-facing default UI.</td>
+          <td>No SD reset or raw command sender appears outside a future danger-gated diagnostics mode.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>3. Existing Context &amp; Constraints</h2>
+    <div class="card">
+      <ul>
+        <li>The app is a local FastAPI backend in <code>app\main.py</code> with a self-contained Tailwind CDN dashboard in <code>app\templates\index.html</code>.</li>
+        <li><code>ExecutionState</code> uses <code>threading.RLock</code> and tracks scanning, connection state, active address, and one queued processed image.</li>
+        <li>Image upload currently reads multipart bodies with explicit size limits, normalizes images with Pillow, outputs <code>160 x 128</code> RGB565 bytes, and stores only bytes plus metadata in memory.</li>
+        <li>BLE must remain optional at server startup. Import failures, disabled Bluetooth, permissions, and adapter/runtime failures must become JSON errors instead of crashing the dashboard.</li>
+        <li>Uvicorn must continue using <code>loop="asyncio"</code> in <code>app\main.py</code> because BLE integration relies on the standard asyncio event loop.</li>
+        <li>Default hosting stays <code>127.0.0.1</code>. LAN access remains explicit through <code>SMART_SKETCHER_HOST</code> and must not imply cloud upload.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Upstream Boundary &amp; Protocol Evidence</h2>
+    <div class="card">
+      <p>
+        The upstream project <code>https://github.com/megakode/smart-sketcher-tools</code> is the protocol reference.
+        Previous analysis found upstream files <code>README.md</code>, <code>requirements.txt</code>, and <code>sketcher.py</code>.
+        In this repository, <code>smart_sketcher_tools\</code> is currently treated as an optional external checkout:
+        <code>app\main.py</code> detects/registers it but does not import or run it during normal startup.
+      </p>
+      <ul>
+        <li><strong>Do not edit upstream:</strong> files under <code>smart_sketcher_tools\</code> must remain untouched.</li>
+        <li><strong>Adapter-only use:</strong> backend routes and frontend code must never shell out to <code>sketcher.py</code> directly. All behavior goes through a local adapter interface.</li>
+        <li><strong>Traceability:</strong> copy protocol constants into product-owned adapter tests with citations to <code>PRD\smart-sketcher-gui-prd.html</code> and, when present, upstream <code>README.md</code>/<code>sketcher.py</code>.</li>
+        <li><strong>Submodule reconciliation:</strong> if implementation changes the current <code>smart_sketcher_tools\</code> optional-checkout model, reconcile that change with the pinned repo-in-repo guidance in <code>PRD\smart-sketcher-gui-prd.html</code> before coding.</li>
+        <li><strong>Licensing:</strong> because earlier analysis found no formal upstream <code>LICENSE</code>, do not redistribute upstream source in packaged builds until license/notice review is complete.</li>
+      </ul>
+    </div>
+
+    <h3>Known Protocol Facts to Preserve</h3>
+    <table>
+      <thead>
+        <tr><th>Area</th><th>Requirement</th><th>Implementation Note</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Discovery</td>
+          <td>Default target name is <code>smART_sketcher2.0</code>.</td>
+          <td>Scan may list all devices but should highlight exact or close name matches.</td>
+        </tr>
+        <tr>
+          <td>GATT UUID</td>
+          <td>Use characteristic <code>0000ffe3-0000-1000-8000-00805f9b34fb</code> for commands, image data, and notifications unless verified otherwise.</td>
+          <td>Connection validation must confirm the characteristic exists and supports required operations.</td>
+        </tr>
+        <tr>
+          <td>Image format</td>
+          <td>Device image payload is <code>160 x 128</code> RGB565.</td>
+          <td>One full image is <code>128</code> lines x <code>320</code> bytes/line = <code>40960</code> bytes.</td>
+        </tr>
+        <tr>
+          <td>Upload start</td>
+          <td>Previous PRD cites send-image command bytes <code>[01 00 00 00 50 00 01 00]</code>.</td>
+          <td>Verify against upstream and hardware before treating as final.</td>
+        </tr>
+        <tr>
+          <td>Transfer shape</td>
+          <td>Upload sends exactly <code>128</code> horizontal line writes after the start command.</td>
+          <td>Tests must fail on missing, extra, reordered, or incorrectly sized line writes.</td>
+        </tr>
+        <tr>
+          <td>Pacing</td>
+          <td>Use safe default pacing of <code>50 ms</code> between writes unless hardware testing proves another value.</td>
+          <td>Handle bundled <code>OK</code>/<code>OKOK</code> notifications without assuming one notification per line.</td>
+        </tr>
+        <tr>
+          <td>Concurrency</td>
+          <td>Use one active transfer/device lock unless concurrency is proven safe.</td>
+          <td>Reject or queue overlapping scans, connects, transfers, and commands with clear errors.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>5. Target Architecture &amp; Adapter Plan</h2>
+    <div class="card callout">
+      <h3>Architecture Decision</h3>
+      <p>
+        Keep the browser UI simple and local. Add a backend-owned projector service and BLE adapter boundary.
+        The UI calls local JSON endpoints only; all BLE, protocol bytes, pacing, cancellation, and upstream compatibility
+        checks live behind Python interfaces.
+      </p>
+    </div>
+
+    <h3>Proposed Product-owned Modules</h3>
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Responsibility</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>app\projector\protocol.py</code></td>
+          <td>Protocol constants, RGB565 line splitting, command byte builders, validation helpers.</td>
+          <td>Pure Python and heavily unit-tested; no Bleak import.</td>
+        </tr>
+        <tr>
+          <td><code>app\projector\ble_adapter.py</code></td>
+          <td>Thin Bleak boundary for scan, connect, service validation, notifications, writes, disconnect.</td>
+          <td>Maps Bleak exceptions to product error classes; BLE remains optional at startup.</td>
+        </tr>
+        <tr>
+          <td><code>app\projector\service.py</code></td>
+          <td>Orchestrates connection, one active device lock, transfer jobs, progress, cancellation, retry, and safe commands.</td>
+          <td>Stores runtime-only state; no database.</td>
+        </tr>
+        <tr>
+          <td><code>app\main.py</code></td>
+          <td>FastAPI routes, JSON error mapping, health payload, existing upload processing, Uvicorn startup.</td>
+          <td>May keep image processing here for this phase, but route handlers should delegate device work.</td>
+        </tr>
+        <tr>
+          <td><code>app\templates\index.html</code></td>
+          <td>Parent-facing connection, transfer progress, cancel/retry, and connected-command UI.</td>
+          <td>Keep self-contained; no frontend build pipeline.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Adapter Interface Shape</h3>
+    <pre><code>class ProjectorAdapter:
+    async def scan(timeout_seconds: float) -&gt; list[ProjectorDevice]
+    async def connect(address: str) -&gt; ProjectorConnection
+    async def validate(connection: ProjectorConnection) -&gt; None
+    async def upload_image(connection: ProjectorConnection, payload: bytes, cancel: CancelToken) -&gt; AsyncIterator[TransferProgress]
+    async def send_command(connection: ProjectorConnection, action: Literal["next", "previous", "replay"]) -&gt; CommandResult
+    async def disconnect(connection: ProjectorConnection) -&gt; None</code></pre>
+    <ul>
+      <li>The adapter may have a <code>FakeProjectorAdapter</code> for tests and a <code>BleakProjectorAdapter</code> for hardware.</li>
+      <li>Service-level code owns locks and cancellation; the adapter owns low-level BLE cleanup.</li>
+      <li>Never expose raw Bleak objects, upstream modules, or binary image bytes to the browser.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>6. Backend API Requirements</h2>
+    <table>
+      <thead>
+        <tr><th>Endpoint</th><th>Purpose</th><th>Response Requirements</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>GET /api/health</code></td>
+          <td>Extend existing health with adapter availability, connection state, active transfer state, queued image metadata, and upstream detection.</td>
+          <td>Must not include raw image bytes; BLE addresses may be redacted in logs but visible enough in UI for user selection.</td>
+        </tr>
+        <tr>
+          <td><code>POST /api/scan</code></td>
+          <td>Keep current scan endpoint; highlight projector candidates by name and support timeout.</td>
+          <td>Return friendly errors for missing Bleak, disabled Bluetooth, permissions, adapter failure, and concurrent scan/transfer conflicts.</td>
+        </tr>
+        <tr>
+          <td><code>POST /api/connect</code></td>
+          <td>Connect to selected or manually entered BLE address and validate the required characteristic.</td>
+          <td>Return state <code>connected</code>, device name/address, characteristic UUID, and warnings if name does not match expected projector.</td>
+        </tr>
+        <tr>
+          <td><code>POST /api/disconnect</code></td>
+          <td>Cancel active operations if needed, unsubscribe notifications, and disconnect cleanly.</td>
+          <td>Idempotent success if already disconnected.</td>
+        </tr>
+        <tr>
+          <td><code>POST /api/upload</code></td>
+          <td>Keep current behavior: decode, normalize, convert, and queue one image in memory.</td>
+          <td>Return metadata only: dimensions, byte counts, line count, hash, fit mode, and queue id.</td>
+        </tr>
+        <tr>
+          <td><code>POST /api/transfer</code></td>
+          <td>Send the currently queued image to the connected projector.</td>
+          <td>Return a transfer id and initial state. Reject if no queued image, no connection, incompatible device, or another operation is active.</td>
+        </tr>
+        <tr>
+          <td><code>GET /api/transfer</code></td>
+          <td>Poll current/last transfer progress.</td>
+          <td>Return line index, total lines, percent, elapsed time, state, and last friendly message. SSE/WebSocket may replace polling later.</td>
+        </tr>
+        <tr>
+          <td><code>POST /api/transfer/cancel</code></td>
+          <td>Request cancellation of active transfer.</td>
+          <td>Stop new writes within 1 second and report whether cleanup/disconnect was required.</td>
+        </tr>
+        <tr>
+          <td><code>POST /api/device/{action}</code></td>
+          <td>Send safe connected commands for <code>next</code>, <code>previous</code>, and <code>replay</code>.</td>
+          <td>Return command result only after write/ack behavior is verified or timed out with a clear error.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>7. Upload Flow</h2>
+    <ol>
+      <li><strong>Select artwork:</strong> user chooses a local file in <code>app\templates\index.html</code>.</li>
+      <li><strong>Process locally:</strong> browser sends multipart to <code>POST /api/upload</code>; backend returns metadata and queues RGB565 bytes in <code>ExecutionState</code> or successor service state.</li>
+      <li><strong>Find projector:</strong> user scans or enters a BLE address; UI highlights <code>smART_sketcher2.0</code> candidates.</li>
+      <li><strong>Connect:</strong> backend connects via Bleak, starts notifications if required, validates <code>0000ffe3-0000-1000-8000-00805f9b34fb</code>, and marks state connected.</li>
+      <li><strong>Confirm transfer:</strong> upload-to-projector button stays disabled until there is a queued image and compatible active connection.</li>
+      <li><strong>Start protocol:</strong> backend writes verified send-image command bytes, then sends exactly <code>128</code> line payloads of <code>320</code> bytes each.</li>
+      <li><strong>Track progress:</strong> UI shows current line, percent, elapsed time, retry guidance, and cancel button.</li>
+      <li><strong>Handle pacing/acks:</strong> default to <code>50 ms</code> pacing, tolerate <code>OK</code>/<code>OKOK</code>, and fail gracefully on timeout/disconnect/write errors.</li>
+      <li><strong>Finish:</strong> mark transfer complete, keep image metadata and last result in memory, and leave connection open for safe commands unless hardware testing shows disconnect is safer.</li>
+      <li><strong>Retry:</strong> retry always restarts from line <code>0</code>; do not claim resume until the protocol is proven.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>8. Device Command Integration</h2>
+    <div class="card">
+      <ul>
+        <li>Only <code>next</code>, <code>previous</code>, and <code>replay</code> are in scope for the default UI because <code>ALLOWED_DEVICE_ACTIONS</code> currently limits actions to those names.</li>
+        <li>Before implementation, verify exact command bytes and expected acknowledgement behavior against upstream <code>README.md</code>/<code>sketcher.py</code> or hardware traces.</li>
+        <li>Commands require an active validated connection and must acquire the same device lock used by transfer operations.</li>
+        <li>If a transfer is active, command requests must return <code>409</code> with a friendly message rather than interleave BLE writes.</li>
+        <li>Unsafe commands such as SD reset, raw command send, animation tuning, brightness, and experimental diagnostics remain out of scope unless UI, backend allow-lists, and danger gates are updated together.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>9. Error Handling &amp; User Messaging</h2>
+    <table>
+      <thead>
+        <tr><th>Error Code</th><th>Trigger</th><th>User Message Requirement</th><th>Recovery</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>bleak_unavailable</code></td>
+          <td>Bleak import missing.</td>
+          <td>Explain dependencies are missing and mention <code>uv sync</code>.</td>
+          <td>Install/sync dependencies and restart.</td>
+        </tr>
+        <tr>
+          <td><code>bluetooth_adapter_error</code></td>
+          <td>Adapter disabled, unavailable, or OS API failed.</td>
+          <td>Tell user to enable Bluetooth, move closer, and retry scan/connect.</td>
+          <td>Retry scan after adapter is available.</td>
+        </tr>
+        <tr>
+          <td><code>device_not_found</code></td>
+          <td>Selected address cannot be reached.</td>
+          <td>Explain projector may be off/asleep/out of range.</td>
+          <td>Wake projector, rescan, or enter address again.</td>
+        </tr>
+        <tr>
+          <td><code>incompatible_device</code></td>
+          <td>Required characteristic UUID missing or unsupported.</td>
+          <td>State the selected BLE device does not look like a compatible smART sketcher projector.</td>
+          <td>Choose a different device.</td>
+        </tr>
+        <tr>
+          <td><code>no_queued_image</code></td>
+          <td>User starts transfer before successful <code>/api/upload</code>.</td>
+          <td>Ask user to choose artwork first.</td>
+          <td>Return to Step 1.</td>
+        </tr>
+        <tr>
+          <td><code>device_busy</code></td>
+          <td>Scan, connect, transfer, or command overlaps an active device operation.</td>
+          <td>Explain one device operation is already running.</td>
+          <td>Wait, cancel, or retry.</td>
+        </tr>
+        <tr>
+          <td><code>transfer_cancelled</code></td>
+          <td>User cancellation token is set.</td>
+          <td>Confirm cancellation and explain retry restarts from the beginning.</td>
+          <td>Retry transfer when ready.</td>
+        </tr>
+        <tr>
+          <td><code>transfer_timeout</code></td>
+          <td>Expected write/notification completion does not occur in time.</td>
+          <td>Explain projector did not respond in time.</td>
+          <td>Move closer, retry with default pacing, or reconnect.</td>
+        </tr>
+        <tr>
+          <td><code>transfer_failed</code></td>
+          <td>Disconnect, write failure, malformed ack, or unexpected BLE exception.</td>
+          <td>Show a non-technical failure message and one diagnostic code.</td>
+          <td>Reconnect and retry from line <code>0</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      All errors must use the existing JSON shape:
+      <code>{"ok": false, "error": {"code": "...", "message": "..."}}</code>,
+      with optional <code>details</code> that never includes raw image bytes or secrets.
+    </p>
+  </section>
+
+  <section>
+    <h2>10. Acceptance Criteria</h2>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Acceptance Criterion</th><th>Verification</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>AC-001</td>
+          <td>Uploading an image still returns exactly <code>160 x 128</code>, <code>128</code> lines, <code>320</code> bytes/line, and <code>40960</code> output bytes.</td>
+          <td>Unit test and existing <code>/api/upload</code> smoke test.</td>
+        </tr>
+        <tr>
+          <td>AC-002</td>
+          <td>Protocol tests verify send-image command bytes, UUID, line count, line size, RGB565 byte order, and no extra writes.</td>
+          <td>Mock adapter captures all writes.</td>
+        </tr>
+        <tr>
+          <td>AC-003</td>
+          <td>Connection validation rejects a BLE device without <code>0000ffe3-0000-1000-8000-00805f9b34fb</code>.</td>
+          <td>Fake Bleak client test.</td>
+        </tr>
+        <tr>
+          <td>AC-004</td>
+          <td>UI cannot start physical transfer until both a queued image and validated connection exist.</td>
+          <td>Browser/manual test against local backend.</td>
+        </tr>
+        <tr>
+          <td>AC-005</td>
+          <td>Physical upload shows progress from <code>0/128</code> through complete and handles cancel within 1 second.</td>
+          <td>Fake slow adapter test plus hardware checklist.</td>
+        </tr>
+        <tr>
+          <td>AC-006</td>
+          <td>Retry restarts at line <code>0</code>; UI does not claim resume.</td>
+          <td>Cancelled-transfer test.</td>
+        </tr>
+        <tr>
+          <td>AC-007</td>
+          <td>Safe commands <code>next</code>, <code>previous</code>, and <code>replay</code> send verified command bytes only while connected and not transferring.</td>
+          <td>Command mock tests and hardware spot check.</td>
+        </tr>
+        <tr>
+          <td>AC-008</td>
+          <td>Missing Bleak, adapter failures, disconnects, timeouts, incompatible devices, and invalid image states return friendly JSON errors.</td>
+          <td>Error injection tests and UI message snapshots.</td>
+        </tr>
+        <tr>
+          <td>AC-009</td>
+          <td>No source image or processed image payload is written to disk or sent to a cloud service.</td>
+          <td>Code review and local-only network check.</td>
+        </tr>
+        <tr>
+          <td>AC-010</td>
+          <td>Backend still starts with <code>uv run smart-sketcher-gui</code> and Uvicorn <code>loop="asyncio"</code>.</td>
+          <td>Startup smoke test.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>11. Test Plan</h2>
+    <h3>Automated Tests</h3>
+    <ul>
+      <li><strong>Syntax:</strong> run <code>python -m py_compile app\__init__.py app\main.py</code> after implementation changes.</li>
+      <li><strong>Lockfile:</strong> run <code>uv lock --check</code> if dependencies are touched.</li>
+      <li><strong>Protocol unit tests:</strong> verify constants, UUID, start command, command bytes, line splitting, transfer order, pacing hooks, and cancellation.</li>
+      <li><strong>Image golden tests:</strong> verify black, white, red, green, blue, transparent, rotated, and oversized images produce expected metadata and RGB565 bytes.</li>
+      <li><strong>BLE fake tests:</strong> simulate compatible projector, incompatible characteristic, connect failure, write failure, timeout, disconnect, <code>OK</code>, and <code>OKOK</code>.</li>
+      <li><strong>Route tests:</strong> exercise <code>/api/connect</code>, <code>/api/disconnect</code>, <code>/api/transfer</code>, <code>/api/transfer/cancel</code>, and <code>/api/device/{action}</code> without hardware.</li>
+      <li><strong>UI tests/manual smoke:</strong> verify disabled/enabled buttons, progress display, cancel/retry text, and JSON error rendering in <code>app\templates\index.html</code>.</li>
+    </ul>
+
+    <h3>Hardware Verification Checklist</h3>
+    <ol>
+      <li>Start with <code>$env:SMART_SKETCHER_OPEN_BROWSER = "0"; uv run smart-sketcher-gui</code>.</li>
+      <li>Open the local URL and verify <code>GET /api/health</code> reports the backend healthy.</li>
+      <li>Power on the projector near the Windows host and scan for <code>smART_sketcher2.0</code>.</li>
+      <li>Connect and verify the required characteristic UUID is reported.</li>
+      <li>Upload a simple high-contrast test image and confirm it appears on the projector.</li>
+      <li>Cancel a slow/fake transfer and verify no additional writes occur after cancellation.</li>
+      <li>Run <code>next</code>, <code>previous</code>, and <code>replay</code> commands and record hardware behavior.</li>
+      <li>Turn the projector off mid-transfer and verify the UI shows a friendly recovery path.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>12. Implementation Phases</h2>
+    <table>
+      <thead>
+        <tr><th>Phase</th><th>Scope</th><th>Exit Criteria</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>0. Protocol audit</td>
+          <td>Inspect upstream checkout if present, confirm command bytes, RGB565 packing, line payload shape, UUID, notifications, and pacing.</td>
+          <td>Protocol constants and tests are written before hardware route changes.</td>
+        </tr>
+        <tr>
+          <td>1. Adapter foundation</td>
+          <td>Add product-owned protocol/service/adapter modules, fake adapter, error classes, and one active device lock.</td>
+          <td>Mock scan/connect/validate/command/upload tests pass without hardware.</td>
+        </tr>
+        <tr>
+          <td>2. Backend routes</td>
+          <td>Add connect/disconnect/transfer/cancel/progress routes and wire existing <code>/api/device/{action}</code> to the service.</td>
+          <td>Route tests cover success, invalid state, busy, cancel, timeout, and JSON error shape.</td>
+        </tr>
+        <tr>
+          <td>3. Dashboard flow</td>
+          <td>Update <code>app\templates\index.html</code> with selected-device state, connect/disconnect, transfer progress, cancel/retry, and safer copy.</td>
+          <td>User cannot confuse local conversion with physical transfer; buttons are gated by real state.</td>
+        </tr>
+        <tr>
+          <td>4. Hardware validation</td>
+          <td>Run physical projector tests, tune pacing only if evidence requires it, and record verified behavior in docs/tests.</td>
+          <td>Known test image transfers successfully and command behavior is confirmed.</td>
+        </tr>
+        <tr>
+          <td>5. Cleanup &amp; release readiness</td>
+          <td>Review privacy, diagnostics, logs, dependency changes, and upstream boundary; update reference docs if integration policy changes.</td>
+          <td>No cloud egress, no upstream edits, reproducible commands pass, and unresolved risks are documented.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>13. Risks &amp; Open Questions</h2>
+    <table>
+      <thead>
+        <tr><th>Risk / Question</th><th>Impact</th><th>Mitigation</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Exact command bytes for safe commands may differ from assumptions.</td>
+          <td>Wrong command could do nothing or trigger unexpected behavior.</td>
+          <td>Verify against upstream and hardware before enabling success state.</td>
+        </tr>
+        <tr>
+          <td>RGB565 byte order or upstream conversion may contain subtle channel issues.</td>
+          <td>Transferred image colors could be wrong.</td>
+          <td>Use golden-pixel tests and hardware image checks; keep preview honest about final bytes.</td>
+        </tr>
+        <tr>
+          <td>BLE notifications may batch, lag, or be absent.</td>
+          <td>Naive ack handling could stall or overrun the device.</td>
+          <td>Default to conservative <code>50 ms</code> pacing and tolerate <code>OK</code>/<code>OKOK</code>; make advanced tuning local-only.</td>
+        </tr>
+        <tr>
+          <td>Windows BLE behavior differs by adapter, driver, or permissions.</td>
+          <td>Some users may fail scan/connect even with correct code.</td>
+          <td>Friendly errors, manual address fallback, retry guidance, and diagnostics that redact sensitive data.</td>
+        </tr>
+        <tr>
+          <td>Unknown safe connection lifetime after upload.</td>
+          <td>Keeping connection open might interfere with projector operation, while disconnecting blocks commands.</td>
+          <td>Default based on hardware testing; expose reconnect path either way.</td>
+        </tr>
+        <tr>
+          <td>Upstream checkout model is currently optional, while earlier PRD discusses a pinned repo-in-repo model.</td>
+          <td>Implementation could drift from traceability guidance.</td>
+          <td>Keep current optional boundary for this phase unless a separate reconciliation task changes it deliberately.</td>
+        </tr>
+        <tr>
+          <td>License/redistribution status of upstream remains unclear.</td>
+          <td>Packaging could accidentally redistribute unlicensed source.</td>
+          <td>Do not bundle upstream source until license review is complete.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>14. Next Implementation Ready Checklist</h2>
+    <div class="card">
+      <ul>
+        <li>Create product-owned adapter/protocol tests first; do not start by editing UI copy only.</li>
+        <li>Keep <code>smart_sketcher_tools\</code> untouched and optional.</li>
+        <li>Preserve the current <code>/api/upload</code> metadata contract while adding physical transfer as a separate step.</li>
+        <li>Use one active device/transfer lock and explicit cancellation.</li>
+        <li>Keep backend errors JSON-shaped through <code>_json_error(...)</code>.</li>
+        <li>Validate with mocks before hardware; validate with hardware before claiming upload support.</li>
+        <li>Document any verified protocol changes back in this PRD or a follow-up implementation note.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+</body>
+</html>

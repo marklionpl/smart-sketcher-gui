@@ -37,9 +37,12 @@ htmlcov/
 *.sqlite
 *.sqlite3
 *.db
+.playwright-mcp/
 
 # Editor and OS metadata
-.vscode/
+.vscode/*
+!.vscode/
+!.vscode/mcp.json
 .idea/
 .DS_Store
 Thumbs.db

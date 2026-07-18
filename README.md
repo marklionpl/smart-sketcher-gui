@@ -14,6 +14,16 @@ Dependencies are pinned in `pyproject.toml` and locked in `uv.lock`.
 
 ## Run
 
+For one-click startup on Windows, double-click:
+
+```powershell
+.\Start Smart Sketcher GUI.cmd
+```
+
+The launcher uses `uv` when it is installed. If `uv` is not available, it falls back to a local `.venv` created with Python 3.11+, installs the app there, starts the local server, and keeps the command window open while the app is running. The app opens the dashboard in your default browser.
+
+From a terminal, you can run the same app directly:
+
 ```powershell
 uv run smart-sketcher-gui
 ```
@@ -41,3 +51,11 @@ Optional runtime settings:
 ## Upstream boundary
 
 `smart_sketcher_tools\` is treated as an optional external upstream checkout. This GUI may detect it when present, but upstream files should remain untouched and upstream changes should stay in the upstream project.
+
+Current integration points:
+
+- `app\main.py` defines `UPSTREAM_DIR = PROJECT_ROOT / "smart_sketcher_tools"` and `UPSTREAM_SKETCHER = UPSTREAM_DIR / "sketcher.py"`.
+- At backend startup, `register_upstream_paths()` adds the project root and optional upstream checkout to `sys.path` only when those paths exist.
+- `_detect_upstream()` checks whether `smart_sketcher_tools.sketcher` or `sketcher` is importable, without importing or running the upstream CLI.
+- `GET /api/health` exposes that detection result under the `upstream` field so the dashboard and diagnostics can tell whether the optional tools checkout is present.
+- Upload handling is implemented locally: images are normalized to 160x128 and converted to big-endian RGB565 bytes in `app\main.py`. The BLE scan endpoint uses `bleak` directly, and the device command bridge is still reserved for a later implementation step.

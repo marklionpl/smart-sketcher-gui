@@ -19,7 +19,7 @@
           <p class="text-sm font-semibold uppercase tracking-[0.24em] text-sky-100">Local Smart Sketcher GUI</p>
           <h1 class="mt-2 text-3xl font-black tracking-tight sm:text-5xl">Ready the projector, then tap.</h1>
           <p class="mt-3 max-w-2xl text-base text-sky-50 sm:text-lg">
-            Choose an image, check the local backend, scan nearby projectors, and send simple hardware commands.
+            Choose an image, connect to a nearby projector, process artwork locally, then transfer it to hardware.
           </p>
         </div>
         <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3 md:min-w-[30rem]">
@@ -31,7 +31,10 @@
           <section class="rounded-2xl bg-white/15 p-4 backdrop-blur" aria-labelledby="connection-label">
             <p id="connection-label" class="font-semibold text-sky-100">Connection</p>
             <p id="connection-pill" class="mt-2 inline-flex rounded-full bg-slate-200 px-3 py-1 text-sm font-bold text-slate-900">Unknown</p>
-            <p id="connection-detail" class="mt-2 text-xs text-sky-50">Browser link status pending.</p>
+            <p id="connection-detail" class="mt-2 text-xs text-sky-50">Projector connection status pending.</p>
+            <button id="disconnect-button" type="button" class="mt-3 hidden rounded-xl bg-white/20 px-3 py-2 text-xs font-black text-white ring-1 ring-white/25 transition hover:bg-white/30 disabled:cursor-not-allowed disabled:opacity-50">
+              Disconnect
+            </button>
           </section>
           <section class="rounded-2xl bg-white/15 p-4 backdrop-blur" aria-labelledby="scan-state-label">
             <p id="scan-state-label" class="font-semibold text-sky-100">Scanning</p>
@@ -49,7 +52,7 @@
             <div>
               <p class="text-sm font-semibold uppercase tracking-[0.2em] text-sky-700">Step 1</p>
               <h2 id="upload-heading" class="text-2xl font-black">Choose artwork</h2>
-              <p class="mt-1 text-sm text-slate-600">Drag a photo here or use the file picker. Preview appears before upload.</p>
+              <p class="mt-1 text-sm text-slate-600">Drag a photo here or use the file picker. The backend processes it locally and queues it for transfer.</p>
             </div>
             <span class="rounded-full bg-sky-50 px-3 py-1 text-sm font-semibold text-sky-800">Image upload</span>
           </div>
@@ -77,7 +80,7 @@
                 <p id="file-name" class="mt-1 break-all text-lg font-bold text-slate-950"></p>
                 <p id="file-detail" class="mt-1 text-sm text-slate-600"></p>
                 <button id="upload-button" type="button" class="touch-target mt-4 w-full rounded-2xl bg-emerald-600 px-6 py-4 text-lg font-black text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto">
-                  Upload to projector workflow
+                  Process artwork locally
                 </button>
               </div>
             </div>
@@ -87,6 +90,30 @@
             Waiting for an image.
           </div>
           <div id="upload-result" class="mt-4 hidden rounded-2xl border border-slate-200 bg-white p-4"></div>
+          <div id="transfer-card" class="mt-4 hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h3 class="text-lg font-black text-emerald-950">Queued artwork transfer</h3>
+                <p id="transfer-ready-detail" class="mt-1 text-sm text-emerald-900">Process artwork locally before transferring.</p>
+              </div>
+              <div class="flex flex-col gap-2 sm:min-w-52">
+                <button id="transfer-button" type="button" class="touch-target rounded-2xl bg-emerald-700 px-5 py-3 text-base font-black text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-300">
+                  Transfer to projector
+                </button>
+                <button id="cancel-transfer-button" type="button" class="hidden rounded-2xl bg-white px-5 py-3 text-sm font-black text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:text-slate-400">
+                  Cancel transfer
+                </button>
+              </div>
+            </div>
+            <div id="transfer-progress-track" class="mt-4 hidden overflow-hidden rounded-full bg-white ring-1 ring-emerald-200" aria-hidden="true">
+              <div id="transfer-progress-bar" class="h-3 w-0 rounded-full bg-emerald-600 transition-all"></div>
+            </div>
+            <p id="transfer-progress-detail" class="mt-2 text-sm font-semibold text-emerald-950">No transfer has started.</p>
+            <div id="transfer-status" class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700" role="status" aria-live="polite">
+              Process artwork locally, then connect a projector to enable transfer.
+            </div>
+            <div id="transfer-result" class="mt-4 hidden rounded-2xl border border-slate-200 bg-white p-4"></div>
+          </div>
         </article>
 
         <article class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="scan-heading">
@@ -150,6 +177,7 @@
     const healthDetail = $("health-detail");
     const connectionPill = $("connection-pill");
     const connectionDetail = $("connection-detail");
+    const disconnectButton = $("disconnect-button");
     const scanPill = $("scan-pill");
     const lastChecked = $("last-checked");
     const dropZone = $("drop-zone");
@@ -161,6 +189,15 @@
     const uploadButton = $("upload-button");
     const uploadStatus = $("upload-status");
     const uploadResult = $("upload-result");
+    const transferCard = $("transfer-card");
+    const transferReadyDetail = $("transfer-ready-detail");
+    const transferButton = $("transfer-button");
+    const cancelTransferButton = $("cancel-transfer-button");
+    const transferProgressTrack = $("transfer-progress-track");
+    const transferProgressBar = $("transfer-progress-bar");
+    const transferProgressDetail = $("transfer-progress-detail");
+    const transferStatus = $("transfer-status");
+    const transferResult = $("transfer-result");
     const scanButton = $("scan-button");
     const scanStatus = $("scan-status");
     const deviceList = $("device-list");
@@ -168,6 +205,10 @@
     const actionResult = $("action-result");
     let selectedFile = null;
     let previewUrl = null;
+    let queuedImage = null;
+    let connectionState = { state: "unknown", active_address: null, name: null };
+    let transferState = { state: "idle", percent: 0, message: "No transfer has been started." };
+    let transferPollTimer = null;
 
     function pill(element, text, classes) {
       element.textContent = text;
@@ -197,13 +238,31 @@
       return String(payload);
     }
 
+    function errorMessage(value) {
+      if (value == null || value === "") return "";
+      if (typeof value === "string") return value;
+      if (typeof value !== "object") return String(value);
+      if (Array.isArray(value)) {
+        const messages = value.map(errorMessage).filter(Boolean);
+        return messages.length ? messages.join("; ") : JSON.stringify(value);
+      }
+
+      for (const key of ["message", "detail", "error", "msg", "title", "reason", "code"]) {
+        const message = errorMessage(value[key]);
+        if (message) return message;
+      }
+
+      return JSON.stringify(value);
+    }
+
     function explicitError(payload, fallback) {
       if (!payload) return fallback;
       if (typeof payload === "string") return payload;
-      if (payload.detail) return Array.isArray(payload.detail) ? JSON.stringify(payload.detail) : String(payload.detail);
-      if (payload.error) return String(payload.error);
-      if (payload.message) return String(payload.message);
-      return fallback;
+      for (const key of ["detail", "error", "message"]) {
+        const message = errorMessage(payload[key]);
+        if (message) return message;
+      }
+      return errorMessage(payload) || fallback;
     }
 
     async function parseResponse(response) {
@@ -232,15 +291,15 @@
       const data = payload && typeof payload === "object" && !Array.isArray(payload) && payload.metadata ? payload.metadata : payload;
       if (data && typeof data === "object" && !Array.isArray(data)) {
         const list = document.createElement("dl");
-        list.className = "mt-3 grid gap-2";
-        Object.entries(data).forEach(([key, value]) => {
+        list.className = "mt-3 grid gap-2 sm:grid-cols-2";
+        Object.entries(data).filter(([, value]) => value != null && value !== "").forEach(([key, value]) => {
           const row = document.createElement("div");
-          row.className = "rounded-xl bg-slate-50 p-3";
+          row.className = "min-w-0 rounded-xl bg-slate-50 p-3";
           const dt = document.createElement("dt");
           dt.className = "text-xs font-bold uppercase tracking-wide text-slate-500";
           dt.textContent = key;
           const dd = document.createElement("dd");
-          dd.className = "mt-1 break-words text-sm font-semibold text-slate-900";
+          dd.className = "mt-1 break-all text-sm font-semibold text-slate-900";
           dd.textContent = typeof value === "object" ? JSON.stringify(value) : String(value);
           row.append(dt, dd);
           list.appendChild(row);
@@ -252,6 +311,39 @@
         pre.textContent = readablePayload(data);
         container.appendChild(pre);
       }
+    }
+
+    function shortHash(value) {
+      return typeof value === "string" && value.length > 16 ? `${value.slice(0, 12)}…` : value;
+    }
+
+    function uploadSummary(payload) {
+      const metadata = payload && payload.metadata ? payload.metadata : {};
+      return {
+        filename: metadata.filename || "uploaded artwork",
+        target: Number.isFinite(metadata.target_width) && Number.isFinite(metadata.target_height)
+          ? `${metadata.target_width}×${metadata.target_height} RGB565`
+          : "160×128 RGB565",
+        output: Number.isFinite(metadata.output_bytes) ? `${formatBytes(metadata.output_bytes)} (${metadata.line_count || 128} lines)` : "queued",
+        sha256: shortHash(metadata.sha256),
+        processed_at: metadata.processed_at
+      };
+    }
+
+    function transferSummary(transfer) {
+      const image = transfer && transfer.image ? transfer.image : {};
+      const summary = {
+        state: transfer && transfer.state ? transfer.state : "idle",
+        progress: Number.isFinite(transfer && transfer.percent)
+          ? `${transfer.percent}% (${transfer.current_line || 0}/${transfer.total_lines || 128} lines)`
+          : "not started",
+        message: transfer && transfer.message ? transfer.message : "Transfer status is unavailable.",
+        elapsed_seconds: transfer && transfer.elapsed_seconds,
+        image: image.filename,
+        sha256: shortHash(image.sha256)
+      };
+      if (transfer && transfer.error) summary.error = transfer.error;
+      return summary;
     }
 
     function formatBytes(bytes) {
@@ -266,6 +358,131 @@
       return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
     }
 
+    function isProjectorConnected() {
+      return connectionState && connectionState.state === "connected";
+    }
+
+    function isTransferRunning() {
+      return transferState && transferState.state === "transferring";
+    }
+
+    function transferTone(state) {
+      if (state === "completed") return "good";
+      if (state === "failed" || state === "cancelled") return "bad";
+      if (state === "transferring") return "busy";
+      return queuedImage ? "warn" : "neutral";
+    }
+
+    function queuedImageSummary(metadata) {
+      if (!metadata) return "No artwork is queued for transfer.";
+      const bits = [];
+      if (metadata.filename) bits.push(metadata.filename);
+      if (Number.isFinite(metadata.output_bytes)) bits.push(formatBytes(metadata.output_bytes));
+      if (Number.isFinite(metadata.target_width) && Number.isFinite(metadata.target_height)) {
+        bits.push(`${metadata.target_width}×${metadata.target_height}`);
+      }
+      return bits.length ? `${bits.join(" · ")} is queued for projector transfer.` : "Processed artwork is queued for projector transfer.";
+    }
+
+    function updateTransferControls() {
+      const running = isTransferRunning();
+      transferButton.disabled = running || !queuedImage || !isProjectorConnected();
+      cancelTransferButton.classList.toggle("hidden", !running);
+      cancelTransferButton.disabled = !running;
+    }
+
+    function updateDeviceConnectButtons() {
+      document.querySelectorAll("[data-connect-device]").forEach((button) => {
+        const isActive = isProjectorConnected() && button.dataset.address === connectionState.active_address;
+        button.disabled = isActive || isTransferRunning();
+        button.textContent = isActive ? "Connected" : "Connect/select";
+        button.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
+    }
+
+    function updateQueuedImage(metadata) {
+      queuedImage = metadata || null;
+      if (queuedImage) {
+        transferCard.classList.remove("hidden");
+        transferReadyDetail.textContent = queuedImageSummary(queuedImage);
+        transferResult.classList.add("hidden");
+      } else if (!isTransferRunning() && transferState.state === "idle") {
+        transferReadyDetail.textContent = "Process artwork locally before transferring.";
+      }
+      updateTransferControls();
+    }
+
+    function updateTransferUi(transfer, options = {}) {
+      if (transfer && typeof transfer === "object") {
+        transferState = transfer;
+      }
+      const state = transferState.state || "idle";
+      const percent = Number.isFinite(transferState.percent) ? transferState.percent : 0;
+      const lineText = Number.isFinite(transferState.current_line) && Number.isFinite(transferState.total_lines)
+        ? `Line ${transferState.current_line} of ${transferState.total_lines}`
+        : "No line progress yet";
+      const showProgress = Boolean(transferState.id) && state !== "idle";
+      transferCard.classList.toggle("hidden", !queuedImage && state === "idle");
+      transferProgressTrack.classList.toggle("hidden", !showProgress);
+      transferProgressBar.style.width = `${Math.max(0, Math.min(percent, 100))}%`;
+      transferProgressDetail.textContent = `${percent.toFixed(percent % 1 === 0 ? 0 : 1)}% · ${lineText}`;
+      const message = transferState.message || "Transfer status is unavailable.";
+      setPanel(transferStatus, message, transferTone(state));
+      if (options.renderResult || ["completed", "failed", "cancelled"].includes(state)) {
+        renderObject(transferResult, "Transfer status", transferSummary(transferState));
+      }
+      updateTransferControls();
+      updateDeviceConnectButtons();
+    }
+
+    function updateConnectionStatus(connection, message) {
+      connectionState = connection && typeof connection === "object"
+        ? connection
+        : { state: "unknown", active_address: null, name: null };
+      const state = connectionState.state || "unknown";
+      const classes = {
+        connected: "bg-emerald-300 text-emerald-950",
+        connecting: "bg-sky-300 text-sky-950",
+        disconnected: "bg-slate-200 text-slate-900",
+        unknown: "bg-slate-200 text-slate-900"
+      };
+      pill(connectionPill, state.charAt(0).toUpperCase() + state.slice(1), classes[state] || classes.unknown);
+      if (message) {
+        connectionDetail.textContent = message;
+      } else if (state === "connected") {
+        const label = connectionState.name || "Projector";
+        connectionDetail.textContent = `${label} connected at ${connectionState.active_address || "unknown address"}.`;
+      } else if (state === "connecting") {
+        connectionDetail.textContent = `Connecting to ${connectionState.active_address || "selected projector"}…`;
+      } else {
+        connectionDetail.textContent = "No projector is connected. Scan and select a device below.";
+      }
+      disconnectButton.classList.toggle("hidden", state !== "connected");
+      disconnectButton.disabled = state !== "connected" || isTransferRunning();
+      updateTransferControls();
+      updateDeviceConnectButtons();
+    }
+
+    function stopTransferPolling() {
+      if (transferPollTimer) {
+        clearTimeout(transferPollTimer);
+        transferPollTimer = null;
+      }
+    }
+
+    async function refreshTransferState() {
+      stopTransferPolling();
+      try {
+        const payload = await requestJson("/api/projector/transfer", { cache: "no-store" });
+        updateTransferUi(payload.transfer, { renderResult: payload.transfer && payload.transfer.state !== "idle" });
+        if (payload.transfer && payload.transfer.state === "transferring") {
+          transferPollTimer = setTimeout(refreshTransferState, 1000);
+        }
+      } catch (error) {
+        setPanel(transferStatus, `Transfer status failed: ${error.message}`, "bad");
+      }
+    }
+
     async function pollHealth() {
       pill(healthPill, "Checking", "bg-amber-300 text-amber-950");
       const controller = new AbortController();
@@ -273,16 +490,21 @@
       try {
         const payload = await requestJson("/api/health", { cache: "no-store", signal: controller.signal });
         pill(healthPill, "Healthy", "bg-emerald-300 text-emerald-950");
-        healthDetail.textContent = readablePayload(payload);
-        if (navigator.onLine) {
-          pill(connectionPill, "Connected", "bg-emerald-300 text-emerald-950");
-          connectionDetail.textContent = "Browser can reach the local backend.";
+        const bleText = payload.ble && payload.ble.available ? "BLE ready" : "BLE unavailable";
+        const queuedText = payload.queued_image ? "artwork queued" : "no artwork queued";
+        healthDetail.textContent = `Backend OK · ${bleText} · ${queuedText}.`;
+        updateConnectionStatus(payload.connection);
+        updateQueuedImage(payload.queued_image);
+        updateTransferUi(payload.transfer);
+        if (payload.transfer && payload.transfer.state === "transferring" && !transferPollTimer) {
+          transferPollTimer = setTimeout(refreshTransferState, 1000);
         }
       } catch (error) {
         pill(healthPill, "Unavailable", "bg-rose-300 text-rose-950");
         healthDetail.textContent = error.name === "AbortError" ? "Health check timed out." : error.message;
         pill(connectionPill, navigator.onLine ? "Backend offline" : "Browser offline", "bg-rose-300 text-rose-950");
         connectionDetail.textContent = navigator.onLine ? "The page loaded, but /api/health did not respond." : "Reconnect this device to the network.";
+        disconnectButton.classList.add("hidden");
       } finally {
         clearTimeout(timeout);
         lastChecked.textContent = `Last checked ${new Date().toLocaleTimeString()}`;
@@ -314,7 +536,7 @@
       previewCard.classList.remove("hidden");
       uploadResult.classList.add("hidden");
       uploadButton.disabled = false;
-      setPanel(uploadStatus, "Preview ready. Tap upload when the projector workflow is ready.", "good");
+      setPanel(uploadStatus, "Preview ready. Tap Process artwork locally to queue it for transfer.", "good");
     }
 
     async function uploadSelectedFile() {
@@ -323,16 +545,18 @@
         return;
       }
       uploadButton.disabled = true;
-      setPanel(uploadStatus, "Uploading image to /api/upload…", "busy");
+      setPanel(uploadStatus, "Processing artwork locally with /api/upload…", "busy");
       const formData = new FormData();
       formData.append("file", selectedFile, selectedFile.name);
       try {
         const payload = await requestJson("/api/upload", { method: "POST", body: formData });
-        setPanel(uploadStatus, "Upload complete. Backend metadata is shown below.", "good");
-        renderObject(uploadResult, "Processed metadata", payload);
+        updateQueuedImage(payload.metadata);
+        setPanel(uploadStatus, "Local processing complete. Artwork is queued for projector transfer.", "good");
+        renderObject(uploadResult, "Processed artwork", uploadSummary(payload));
+        updateTransferUi({ state: "idle", percent: 0, message: isProjectorConnected() ? "Ready to transfer queued artwork." : "Artwork is queued. Connect a projector to enable transfer." });
       } catch (error) {
         uploadResult.classList.add("hidden");
-        setPanel(uploadStatus, `Upload failed: ${error.message}`, "bad");
+        setPanel(uploadStatus, `Processing failed: ${error.message}`, "bad");
       } finally {
         uploadButton.disabled = false;
       }
@@ -369,9 +593,56 @@
         card.querySelector("h3").textContent = String(name);
         card.querySelector("p").textContent = String(address);
         card.querySelector("span").textContent = String(rssi).includes("dBm") ? String(rssi) : `${rssi} dBm`;
+        const controls = document.createElement("div");
+        controls.className = "mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between";
+        const hint = document.createElement("p");
+        hint.className = "text-xs font-semibold text-slate-500";
+        hint.textContent = "Select this projector for transfer and hardware commands.";
+        const connectButton = document.createElement("button");
+        connectButton.type = "button";
+        connectButton.dataset.connectDevice = "true";
+        connectButton.dataset.address = String(address);
+        connectButton.className = "touch-target rounded-2xl bg-indigo-700 px-5 py-3 text-base font-black text-white shadow-sm transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:bg-slate-300";
+        connectButton.textContent = isProjectorConnected() && connectionState.active_address === String(address) ? "Connected" : "Connect/select";
+        connectButton.setAttribute("aria-label", `Connect to ${name} at ${address}`);
+        connectButton.addEventListener("click", () => connectProjector({ name, address }, connectButton));
+        controls.append(hint, connectButton);
+        card.appendChild(controls);
         deviceList.appendChild(card);
       });
+      updateDeviceConnectButtons();
       return devices.length;
+    }
+
+    async function connectProjector(device, button) {
+      const address = device && device.address;
+      if (!address || address === "No address") {
+        setPanel(scanStatus, "Cannot connect: this device did not include an address.", "bad");
+        return;
+      }
+      const buttons = [...document.querySelectorAll("[data-connect-device]")];
+      buttons.forEach((control) => control.disabled = true);
+      scanButton.disabled = true;
+      updateConnectionStatus({ state: "connecting", active_address: String(address), name: device.name });
+      setPanel(scanStatus, `Connecting to ${device.name || "projector"}…`, "busy");
+      try {
+        const payload = await requestJson("/api/projector/connect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address: String(address), name: device.name || null })
+        });
+        updateConnectionStatus(payload.connection, `Connected to ${payload.connection.name || device.name || "projector"} at ${payload.connection.active_address || address}.`);
+        const warnings = Array.isArray(payload.warnings) && payload.warnings.length ? ` Warning: ${payload.warnings.join(" ")}` : "";
+        setPanel(scanStatus, `Projector connected and selected.${warnings}`, warnings ? "warn" : "good");
+        await pollHealth();
+      } catch (error) {
+        updateConnectionStatus({ state: "disconnected", active_address: null, name: null });
+        setPanel(scanStatus, `Connect failed: ${error.message}`, "bad");
+      } finally {
+        scanButton.disabled = false;
+        updateDeviceConnectButtons();
+        updateTransferControls();
+      }
     }
 
     async function scanDevices() {
@@ -408,6 +679,58 @@
       }
     }
 
+    async function transferQueuedArtwork() {
+      if (!queuedImage) {
+        setPanel(transferStatus, "Process artwork locally before transferring.", "bad");
+        return;
+      }
+      if (!isProjectorConnected()) {
+        setPanel(transferStatus, "Connect/select a projector before transferring artwork.", "bad");
+        return;
+      }
+      transferButton.disabled = true;
+      transferResult.classList.add("hidden");
+      setPanel(transferStatus, "Starting projector transfer…", "busy");
+      try {
+        const payload = await requestJson("/api/projector/transfer", { method: "POST" });
+        updateTransferUi(payload.transfer, { renderResult: true });
+        await refreshTransferState();
+      } catch (error) {
+        setPanel(transferStatus, `Transfer failed to start: ${error.message}`, "bad");
+        updateTransferControls();
+      }
+    }
+
+    async function cancelTransfer() {
+      cancelTransferButton.disabled = true;
+      setPanel(transferStatus, "Requesting transfer cancellation…", "busy");
+      try {
+        const payload = await requestJson("/api/projector/transfer/cancel", { method: "POST" });
+        updateTransferUi(payload.transfer, { renderResult: true });
+        if (payload.transfer && payload.transfer.state === "transferring") {
+          transferPollTimer = setTimeout(refreshTransferState, 1000);
+        }
+      } catch (error) {
+        setPanel(transferStatus, `Cancel failed: ${error.message}`, "bad");
+      } finally {
+        updateTransferControls();
+      }
+    }
+
+    async function disconnectProjector() {
+      disconnectButton.disabled = true;
+      updateConnectionStatus({ ...connectionState, state: "disconnecting" }, "Disconnecting projector…");
+      try {
+        const payload = await requestJson("/api/projector/disconnect", { method: "POST" });
+        updateConnectionStatus(payload.connection, "Projector disconnected.");
+        setPanel(scanStatus, "Projector disconnected. Scan or select a device to reconnect.", "neutral");
+        await pollHealth();
+      } catch (error) {
+        setPanel(scanStatus, `Disconnect failed: ${error.message}`, "bad");
+        await pollHealth();
+      }
+    }
+
     dropZone.addEventListener("click", (event) => {
       if (event.target !== fileInput && !event.target.closest("label")) fileInput.click();
     });
@@ -432,7 +755,10 @@
     dropZone.addEventListener("drop", (event) => selectFile(event.dataTransfer.files[0]));
     fileInput.addEventListener("change", (event) => selectFile(event.target.files[0]));
     uploadButton.addEventListener("click", uploadSelectedFile);
+    transferButton.addEventListener("click", transferQueuedArtwork);
+    cancelTransferButton.addEventListener("click", cancelTransfer);
     scanButton.addEventListener("click", scanDevices);
+    disconnectButton.addEventListener("click", disconnectProjector);
     document.querySelectorAll("[data-device-action]").forEach((button) => {
       button.addEventListener("click", () => sendDeviceAction(button.dataset.deviceAction, button));
     });
@@ -443,7 +769,11 @@
     });
 
     uploadButton.disabled = true;
+    transferButton.disabled = true;
+    cancelTransferButton.disabled = true;
     setScanState("Idle");
+    updateTransferUi(transferState);
+    updateConnectionStatus(connectionState);
     pollHealth();
     setInterval(pollHealth, 5000);
   </script>

@@ -40,11 +40,18 @@ LAN mode binds to `0.0.0.0`, opens the local dashboard on the PC, and prints pho
 uv run smart-sketcher-gui --no-browser
 ```
 
+For development, restart the Uvicorn server automatically when files under `app\` change:
+
+```powershell
+uv run smart-sketcher-gui --reload
+```
+
 Optional runtime settings:
 
 - `SMART_SKETCHER_HOST` (default: `127.0.0.1`)
 - `SMART_SKETCHER_PORT` (default: `8000`)
 - `SMART_SKETCHER_LOG_LEVEL` (default: `INFO`)
+- `SMART_SKETCHER_RELOAD` (set to `1`, `true`, `yes`, or `on` to enable auto-reload)
 
 ## Endpoints and features
 

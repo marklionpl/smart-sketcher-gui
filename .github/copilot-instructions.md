@@ -5,10 +5,11 @@
 - Install/sync dependencies: `uv sync`
 - Clean launcher-equivalent dependency sync: `uv sync --frozen`
 - Run the local web app: `uv run smart-sketcher-gui`
+- Run with Uvicorn auto-reload for development: `uv run smart-sketcher-gui --reload`
 - Run on the same trusted LAN: `uv run smart-sketcher-gui --lan`
 - One-click Windows launcher: `.\Start Smart Sketcher GUI.cmd`
 - Run without opening a browser: `uv run smart-sketcher-gui --no-browser`
-- Override runtime settings with CLI flags or `SMART_SKETCHER_HOST`, `SMART_SKETCHER_PORT`, and `SMART_SKETCHER_LOG_LEVEL`.
+- Override runtime settings with CLI flags or `SMART_SKETCHER_HOST`, `SMART_SKETCHER_PORT`, `SMART_SKETCHER_LOG_LEVEL`, and `SMART_SKETCHER_RELOAD`.
 - Check all Python syntax: `python -m py_compile app\__init__.py app\main.py`
 - Check one changed Python module: `python -m py_compile app\main.py`
 - Check lockfile consistency: `uv lock --check`

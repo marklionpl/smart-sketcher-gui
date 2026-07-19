@@ -1525,6 +1525,12 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--port", type=_port_arg, help="Bind to this port instead of SMART_SKETCHER_PORT.")
     parser.add_argument("--no-browser", action="store_true", help="Do not open the dashboard browser tab.")
+    parser.add_argument(
+        "--reload",
+        action="store_true",
+        default=None,
+        help="Restart the Uvicorn server automatically when files under app\\ change.",
+    )
     return parser.parse_args(argv)
 
 
@@ -1533,6 +1539,7 @@ def run(
     host: str | None = None,
     port: int | None = None,
     open_browser: bool | None = None,
+    reload: bool | None = None,
 ) -> None:
     """Run Uvicorn with the standard asyncio loop, never uvloop."""
 
@@ -1549,6 +1556,11 @@ def run(
         should_open_browser = open_browser_setting not in DISABLED_BROWSER_VALUES
     else:
         should_open_browser = open_browser
+    if reload is None:
+        reload_setting = os.getenv("SMART_SKETCHER_RELOAD", "").strip().lower()
+        should_reload = bool(reload_setting) and reload_setting not in DISABLED_BROWSER_VALUES
+    else:
+        should_reload = reload
     logger.info(
         "server.starting",
         extra={
@@ -1556,11 +1568,14 @@ def run(
             "host": resolved_host,
             "port": resolved_port,
             "loop": "asyncio",
+            "reload": should_reload,
             "url": url,
             "network_urls": network_urls,
         },
     )
     print(f"Smart Sketcher GUI running at {url}")
+    if should_reload:
+        print(f"Auto-reload enabled for changes under {APP_DIR}")
     if _binds_to_all_interfaces(resolved_host):
         if network_urls:
             print("Phone/LAN URLs:")
@@ -1570,7 +1585,14 @@ def run(
             print("Phone/LAN access is enabled, but no LAN IPv4 address was detected.")
     if should_open_browser:
         threading.Timer(1.0, webbrowser.open, args=(url,)).start()
-    uvicorn.run("app.main:app", host=resolved_host, port=resolved_port, loop="asyncio")
+    uvicorn.run(
+        "app.main:app",
+        host=resolved_host,
+        port=resolved_port,
+        loop="asyncio",
+        reload=should_reload,
+        reload_dirs=[str(APP_DIR)] if should_reload else None,
+    )
 
 
 def main() -> None:
@@ -1578,7 +1600,7 @@ def main() -> None:
 
     args = _parse_args()
     host = "0.0.0.0" if args.lan else args.host
-    run(host=host, port=args.port, open_browser=False if args.no_browser else None)
+    run(host=host, port=args.port, open_browser=False if args.no_browser else None, reload=args.reload)
 
 
 if __name__ == "__main__":

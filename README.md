@@ -8,7 +8,7 @@ It runs on your Windows PC. Your pictures are prepared locally and are not uploa
 
 ## Download and start
 
-Download **SmartSketcherGUI.exe** from the [latest GitHub release](https://github.com/marklionpl/smart-sketcher-gui/releases/latest/download/SmartSketcherGUI.exe), then double-click it.
+Download **SmartSketcherGUI.exe** from the [latest GitHub release](https://github.com/marklionpl/smart-sketcher-gui/releases/latest), then double-click it.
 
 Keep the black window open while using the app. The browser page opens on the PC, and the same window also shows phone/tablet links for devices on your home Wi-Fi.
 

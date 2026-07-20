@@ -43,6 +43,9 @@ htmlcov/
 # Local sample artwork; public screenshots live in docs\screenshots\
 images/
 
+# Local product planning documents
+PRD/
+
 # Editor and OS metadata
 .vscode/*
 !.vscode/

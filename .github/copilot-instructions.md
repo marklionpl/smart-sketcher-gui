@@ -28,7 +28,7 @@ Dependencies are pinned in `pyproject.toml` and locked in `uv.lock`. The console
 - Keep default hosting LAN-friendly (`0.0.0.0`) for phone/tablet control on trusted home networks; PC-only access must be explicit through `--local-only`, `--host 127.0.0.1`, or `SMART_SKETCHER_HOST=127.0.0.1`.
 - Uvicorn must keep `loop="asyncio"` in `run()` because BLE integration relies on the standard asyncio event loop.
 - The upstream `smart_sketcher_tools\sketcher.py` checkout is treated as an optional external protocol source. `app\main.py` only registers/detects its path; upstream files must remain untouched and are ignored by `.gitignore`.
-- `PRD\smart-sketcher-projector-upload-prd.html` is the protocol reference for projector upload work; if protocol orchestration grows, prefer product-owned adapter modules such as `app\projector\protocol.py`, `app\projector\ble_adapter.py`, and `app\projector\service.py` rather than putting BLE protocol logic in the UI.
+- If projector protocol orchestration grows, prefer product-owned adapter modules such as `app\projector\protocol.py`, `app\projector\ble_adapter.py`, and `app\projector\service.py` rather than putting BLE protocol logic in the UI.
 
 ## Project conventions
 
@@ -38,7 +38,6 @@ Dependencies are pinned in `pyproject.toml` and locked in `uv.lock`. The console
 - Keep device actions limited to `next`, `previous`, and `replay` unless the UI and `ALLOWED_DEVICE_ACTIONS` are updated together.
 - Keep dashboard changes self-contained in `app\templates\index.html`; there is no frontend build pipeline. The page uses direct `fetch` calls, `localStorage` for remembered projector state, and Tailwind via CDN.
 - Do not expose raw Bleak objects, upstream modules, or raw image bytes to the browser; API responses should stay JSON metadata/status shaped.
-- For physical projector upload work, preserve the protocol facts from the PRDs unless hardware testing proves otherwise: target device name `smART_sketcher2.0`, characteristic `0000ffe3-0000-1000-8000-00805f9b34fb`, image payload `128` lines x `320` bytes/line = `40960` bytes, and one active device operation at a time.
-- Preserve the PRD in `PRD\smart-sketcher-gui-prd.html` as the product reference. If upstream integration changes, reconcile the current `smart_sketcher_tools\` detection with the PRD's pinned repo-in-repo guidance before implementing.
+- For physical projector upload work, preserve known protocol facts unless hardware testing proves otherwise: target device name `smART_sketcher2.0`, characteristic `0000ffe3-0000-1000-8000-00805f9b34fb`, image payload `128` lines x `320` bytes/line = `40960` bytes, and one active device operation at a time.
 - Playwright MCP is configured in `.vscode\mcp.json` for browser/dashboard investigation.
 - Use Windows-style paths in docs and commands for this repository.

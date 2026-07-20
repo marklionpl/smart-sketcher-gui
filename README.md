@@ -4,26 +4,33 @@ An unofficial helper for parents who want to send their own pictures to a smART 
 
 You bought a drawing toy because your kid wants to draw. Then you discover that the app experience can feel limiting, especially when all you want is to use a simple dinosaur, football badge, birthday card, homework picture, or rainy-day coloring idea you already have. This project gives you a local, parent-friendly web page: pick a picture, connect the projector, send it, and let the child trace.
 
-It runs on your Windows PC. Your pictures are prepared locally and are not uploaded to this project, a cloud service, or an account.
+It runs on your own computer. The fastest start on Windows is the ready-made EXE, but the same app can also run from source anywhere you have Python 3.11+ and working Bluetooth support. Your pictures are prepared locally and are not uploaded to this project, a cloud service, or an account.
 
 ## Download and start
 
-Download **SmartSketcherGUI.exe** from the [latest GitHub release](https://github.com/marklionpl/smart-sketcher-gui/releases/latest), then double-click it.
+Fastest on Windows: download **SmartSketcherGUI.exe** from the [latest GitHub release](https://github.com/marklionpl/smart-sketcher-gui/releases/latest), then double-click it.
 
-Keep the black window open while using the app. The browser page opens on the PC, and the same window also shows phone/tablet links for devices on your home Wi-Fi.
+Keep the black window open while using the app. The browser page opens on the computer, and the same window also shows phone/tablet links for devices on your home Wi-Fi.
+
+If you are not on Windows, or you prefer running from source, install Python 3.11+ and use:
+
+```shell
+uv sync
+uv run smart-sketcher-gui
+```
 
 Use it on a trusted home network. The app is visible to other devices on the same Wi-Fi while it is running, which is handy for a phone or tablet but not something to use on public Wi-Fi.
 
 ## Quick use
 
-1. Power on the projector and keep it close to the PC.
-2. Start **SmartSketcherGUI.exe**.
+1. Power on the projector and keep it close to the computer.
+2. Start **SmartSketcherGUI.exe** on Windows, or start the Python version from source.
 3. Select **Connect projector**.
 4. Pick or drag in a picture.
 5. Select **Send to projector**.
 6. Put paper on the projector board and let the child trace.
 
-To use a phone or tablet, connect it to the same home Wi-Fi and open one of the phone/tablet links shown in the PC window. The PC still talks to the projector; the phone/tablet is just a convenient remote control.
+To use a phone or tablet, connect it to the same home Wi-Fi and open one of the phone/tablet links shown in the computer window. The computer still talks to the projector; the phone/tablet is just a convenient remote control.
 
 ## What it does
 
@@ -31,7 +38,7 @@ To use a phone or tablet, connect it to the same home Wi-Fi and open one of the 
 - Prepares the picture automatically for the projector.
 - Sends the prepared picture to a nearby smART sketcher Projector 2.0.
 - Gives you a simple browser page instead of a command line.
-- Works from the PC, or from a phone/tablet on the same trusted home Wi-Fi.
+- Works from the computer, or from a phone/tablet on the same trusted home Wi-Fi.
 
 ## Screenshots
 
@@ -55,20 +62,20 @@ The original smart-sketcher-tools project showed that the projector could receiv
 | Football or hobby day | Use a simple ball, shirt number, trophy, pet, car, or mascot outline. |
 | Birthday cards | Project a name, cake, balloon, or character-style outline for handmade cards. |
 | School practice | Trace letters, shapes, maps, or simple diagrams from images you choose. |
-| Craft table with one PC | Run it on the family laptop and control it from the laptop browser. |
-| Sofa or kitchen table setup | Run it on the PC, open the page from a phone, and choose the picture from there. |
+| Craft table with one computer | Run it on the family laptop and control it from the laptop browser. |
+| Sofa or kitchen table setup | Run it on the computer, open the page from a phone, and choose the picture from there. |
 
 ## Other ways to start
 
-If you are running from this repository instead of the downloaded EXE, use the Windows launcher:
+On Windows, you can also use the repository launcher:
 
 ```powershell
 .\Start Smart Sketcher GUI.ps1
 ```
 
-Or run the app directly:
+On any system with Python 3.11+ and `uv`, run the app directly:
 
-```powershell
+```shell
 uv sync
 uv run smart-sketcher-gui
 ```
@@ -101,8 +108,9 @@ Most users can ignore this section.
 
 ### Requirements
 
-- Windows with Bluetooth LE support.
-- Python 3.11 or newer when running from source.
+- Windows for the ready-made EXE.
+- Python 3.11 or newer when running from source on Windows, macOS, or Linux.
+- Bluetooth LE support on the computer running the app.
 - [uv](https://docs.astral.sh/uv/) for the easiest source setup.
 - A powered-on smART sketcher Projector 2.0 nearby.
 

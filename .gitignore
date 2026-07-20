@@ -9,6 +9,7 @@ venv/
 env/
 ENV/
 .uv-cache/
+.exe-build/
 
 # Packaging and build artifacts
 build/
@@ -38,6 +39,9 @@ htmlcov/
 *.sqlite3
 *.db
 .playwright-mcp/
+
+# Local sample artwork; public screenshots live in docs\screenshots\
+images/
 
 # Editor and OS metadata
 .vscode/*

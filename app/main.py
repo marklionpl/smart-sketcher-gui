@@ -81,6 +81,8 @@ MAX_SOURCE_PIXELS = 40_000_000
 
 ALLOWED_DEVICE_ACTIONS = set(DEVICE_COMMAND_BYTES)
 ALL_INTERFACES_HOSTS = {"0.0.0.0", "::"}
+DEFAULT_HOST = "0.0.0.0"
+LOCAL_ONLY_HOST = "127.0.0.1"
 DISABLED_BROWSER_VALUES = {"0", "false", "no", "off"}
 
 
@@ -856,7 +858,7 @@ class ProjectorRuntime:
 projector = ProjectorRuntime(state)
 
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
-app = FastAPI(title="smART sketcher GUI", version="0.1.0")
+app = FastAPI(title="smART sketcher GUI", version="1.0.0")
 
 logger.info(
     "backend.initialized",
@@ -1519,9 +1521,14 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     host_group = parser.add_mutually_exclusive_group()
     host_group.add_argument("--host", help="Bind to this host instead of SMART_SKETCHER_HOST.")
     host_group.add_argument(
+        "--local-only",
+        action="store_true",
+        help="Bind to 127.0.0.1 so only this PC can open the dashboard.",
+    )
+    host_group.add_argument(
         "--lan",
         action="store_true",
-        help="Bind to 0.0.0.0 so phones and tablets on the same trusted LAN can connect.",
+        help=argparse.SUPPRESS,
     )
     parser.add_argument("--port", type=_port_arg, help="Bind to this port instead of SMART_SKETCHER_PORT.")
     parser.add_argument("--no-browser", action="store_true", help="Do not open the dashboard browser tab.")
@@ -1545,9 +1552,9 @@ def run(
 
     import uvicorn
 
-    resolved_host = (host or os.getenv("SMART_SKETCHER_HOST", "127.0.0.1")).strip()
+    resolved_host = (host or os.getenv("SMART_SKETCHER_HOST", DEFAULT_HOST)).strip()
     if not resolved_host:
-        resolved_host = "127.0.0.1"
+        resolved_host = DEFAULT_HOST
     resolved_port = port if port is not None else int(os.getenv("SMART_SKETCHER_PORT", "8000"))
     url = _browser_url(resolved_host, resolved_port)
     network_urls = _lan_urls(resolved_host, resolved_port)
@@ -1599,7 +1606,12 @@ def main() -> None:
     """Console-script entry point used by ``uv run smart-sketcher-gui``."""
 
     args = _parse_args()
-    host = "0.0.0.0" if args.lan else args.host
+    if args.local_only:
+        host = LOCAL_ONLY_HOST
+    elif args.lan:
+        host = DEFAULT_HOST
+    else:
+        host = args.host
     run(host=host, port=args.port, open_browser=False if args.no_browser else None, reload=args.reload)
 
 

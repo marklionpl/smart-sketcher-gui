@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Sketcher Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { color-scheme: light; }
+    body { -webkit-tap-highlight-color: transparent; }
+    .touch-target { min-height: 4rem; touch-action: manipulation; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-950">
+  <div class="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-4 sm:px-6 lg:px-8">
+    <header class="rounded-3xl bg-gradient-to-br from-sky-700 to-indigo-800 p-5 text-white shadow-xl sm:p-8">
+      <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p class="text-sm font-semibold uppercase tracking-[0.24em] text-sky-100">Local Smart Sketcher GUI</p>
+          <h1 class="mt-2 text-3xl font-black tracking-tight sm:text-5xl">Connect, choose, send.</h1>
+          <p class="mt-3 max-w-2xl text-base text-sky-50 sm:text-lg">
+            Connect your projector once, choose artwork, and send it when the preview is ready.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 md:min-w-[34rem]">
+          <section class="rounded-2xl bg-white/15 p-4 backdrop-blur" aria-labelledby="connection-label">
+            <p id="connection-label" class="font-semibold text-sky-100">Connection</p>
+            <p id="connection-pill" class="mt-2 inline-flex rounded-full bg-slate-200 px-3 py-1 text-sm font-bold text-slate-900">Unknown</p>
+            <p id="connection-detail" class="mt-2 text-xs text-sky-50">Projector connection status pending.</p>
+            <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+              <button id="scan-button" type="button" class="touch-target rounded-2xl bg-white px-4 py-3 text-sm font-black text-indigo-800 shadow-sm transition hover:bg-sky-50 disabled:cursor-not-allowed disabled:bg-white/30 disabled:text-white/70">
+                Connect projector
+              </button>
+              <button id="disconnect-button" type="button" class="hidden rounded-2xl bg-white/20 px-4 py-3 text-sm font-black text-white ring-1 ring-white/25 transition hover:bg-white/30 disabled:cursor-not-allowed disabled:opacity-50">
+                Disconnect
+              </button>
+            </div>
+            <p id="scan-state-label" class="mt-3 text-xs font-semibold text-sky-100">Discovery</p>
+            <p id="scan-pill" class="mt-1 inline-flex rounded-full bg-slate-200 px-3 py-1 text-sm font-bold text-slate-900">Idle</p>
+          </section>
+          <section class="rounded-2xl bg-white/15 p-4 backdrop-blur" aria-labelledby="server-health-label">
+            <p id="server-health-label" class="font-semibold text-sky-100">Server health</p>
+            <p id="health-pill" class="mt-2 inline-flex rounded-full bg-amber-300 px-3 py-1 text-sm font-bold text-amber-950">Checking</p>
+            <p id="health-detail" class="mt-2 text-xs text-sky-50">Polling /api/health…</p>
+            <p id="last-checked" class="mt-2 text-xs text-sky-50">Not checked yet.</p>
+          </section>
+        </div>
+      </div>
+      <section id="connection-panel" class="mt-5 hidden rounded-3xl bg-white/95 p-4 text-slate-950 shadow-lg ring-1 ring-white/50 sm:p-5" aria-labelledby="scan-heading">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 id="scan-heading" class="text-xl font-black">Find projector</h2>
+            <p class="mt-1 text-sm text-slate-600">Scan nearby devices, then choose your smART sketcher projector.</p>
+          </div>
+          <p class="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-800">Connection setup</p>
+        </div>
+        <div id="scan-status" class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700" role="status" aria-live="polite">
+          Use Connect projector to scan nearby devices.
+        </div>
+        <div id="device-list" class="mt-4 grid gap-3" aria-live="polite"></div>
+      </section>
+    </header>
+
+    <main class="grid flex-1 gap-4 py-4 lg:grid-cols-[1.15fr_0.85fr]">
+      <section class="space-y-4">
+        <article class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="upload-heading">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 id="upload-heading" class="text-2xl font-black">Choose artwork</h2>
+              <p class="mt-1 text-sm text-slate-600">Drag a photo here or use the file picker. The app prepares it automatically, then you can send it to the connected projector.</p>
+            </div>
+            <span class="rounded-full bg-sky-50 px-3 py-1 text-sm font-semibold text-sky-800">Artwork</span>
+          </div>
+
+          <div
+            id="drop-zone"
+            class="mt-5 flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-sky-500 hover:bg-sky-50 focus:outline-none focus:ring-4 focus:ring-sky-200"
+            tabindex="0"
+            role="button"
+            aria-label="Drop an image file here or press enter to choose one">
+            <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-sky-100 text-3xl" aria-hidden="true">🖼️</div>
+            <p class="mt-4 text-lg font-bold">Drop image here</p>
+            <p class="mt-1 text-sm text-slate-600">PNG, JPEG, WEBP, GIF, or BMP from this device.</p>
+            <label for="file-input" class="touch-target mt-5 inline-flex items-center justify-center rounded-2xl bg-sky-700 px-6 py-4 text-base font-extrabold text-white shadow-sm transition hover:bg-sky-800 focus-within:ring-4 focus-within:ring-sky-200">
+              Pick image
+            </label>
+            <input id="file-input" class="sr-only" type="file" accept="image/*">
+          </div>
+
+          <div id="preview-card" class="mt-5 hidden rounded-3xl border border-slate-200 bg-white p-4">
+            <div class="grid gap-4 sm:grid-cols-[12rem_1fr] sm:items-start">
+              <img id="image-preview" class="h-48 w-full rounded-2xl bg-slate-100 object-contain ring-1 ring-slate-200 sm:h-40" alt="Selected image preview">
+              <div>
+                <p class="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">Selected file</p>
+                <p id="file-name" class="mt-1 break-all text-lg font-bold text-slate-950"></p>
+                <p id="file-detail" class="mt-1 text-sm text-slate-600"></p>
+                <button id="upload-button" type="button" class="touch-target mt-4 hidden w-full rounded-2xl bg-emerald-600 px-6 py-4 text-lg font-black text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto">
+                  Try preparing again
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="upload-status" class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700" role="status" aria-live="polite">
+            Waiting for an image.
+          </div>
+          <div id="upload-result" class="mt-4 hidden rounded-2xl border border-slate-200 bg-white p-4"></div>
+          <div id="transfer-card" class="mt-4 hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h3 class="text-lg font-black text-emerald-950">Ready to send</h3>
+                <p id="transfer-ready-detail" class="mt-1 text-sm text-emerald-900">Choose artwork to prepare it for the projector.</p>
+              </div>
+              <div class="flex flex-col gap-2 sm:min-w-52">
+                <button id="transfer-button" type="button" class="touch-target rounded-2xl bg-emerald-700 px-5 py-3 text-base font-black text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-300">
+                  Send to projector
+                </button>
+                <button id="cancel-transfer-button" type="button" class="hidden rounded-2xl bg-white px-5 py-3 text-sm font-black text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:text-slate-400">
+                  Cancel send
+                </button>
+              </div>
+            </div>
+            <div id="transfer-progress-track" class="mt-4 hidden overflow-hidden rounded-full bg-white ring-1 ring-emerald-200" aria-hidden="true">
+              <div id="transfer-progress-bar" class="h-3 w-0 rounded-full bg-emerald-600 transition-all"></div>
+            </div>
+            <p id="transfer-progress-detail" class="mt-2 text-sm font-semibold text-emerald-950">No send has started.</p>
+            <div id="transfer-status" class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700" role="status" aria-live="polite">
+              Choose artwork and connect a projector to enable sending.
+            </div>
+            <div id="transfer-result" class="mt-4 hidden rounded-2xl border border-slate-200 bg-white p-4"></div>
+          </div>
+        </article>
+      </section>
+
+      <aside class="space-y-4">
+        <details class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+          <summary class="cursor-pointer list-none rounded-2xl focus:outline-none focus:ring-4 focus:ring-rose-100">
+            <span class="block text-sm font-semibold uppercase tracking-[0.2em] text-rose-700">Optional</span>
+            <span id="controls-heading" class="mt-1 block text-2xl font-black">Projector controls</span>
+            <span class="mt-1 block text-sm text-slate-600">Show drawing navigation only when you want to control the connected projector.</span>
+          </summary>
+          <div class="mt-5 grid gap-3" aria-labelledby="controls-heading">
+            <button type="button" data-device-action="previous" class="touch-target rounded-3xl bg-slate-800 px-6 py-5 text-left text-xl font-black text-white shadow-sm transition hover:bg-slate-950 disabled:cursor-wait disabled:bg-slate-400">
+              Previous drawing
+              <span class="block text-sm font-semibold text-slate-200">Go back one drawing on the projector.</span>
+            </button>
+            <button type="button" data-device-action="replay" class="touch-target rounded-3xl bg-rose-600 px-6 py-5 text-left text-xl font-black text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-wait disabled:bg-slate-400">
+              Replay current drawing
+              <span class="block text-sm font-semibold text-rose-100">Start the current projector drawing again.</span>
+            </button>
+            <button type="button" data-device-action="next" class="touch-target rounded-3xl bg-slate-800 px-6 py-5 text-left text-xl font-black text-white shadow-sm transition hover:bg-slate-950 disabled:cursor-wait disabled:bg-slate-400">
+              Next drawing
+              <span class="block text-sm font-semibold text-slate-200">Advance to the next drawing on the projector.</span>
+            </button>
+          </div>
+          <div id="action-status" class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700" role="status" aria-live="polite">
+            Connect a projector to use drawing controls.
+          </div>
+          <div id="action-result" class="mt-4 hidden rounded-2xl border border-slate-200 bg-white p-4"></div>
+        </details>
+
+        <article class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" aria-labelledby="tips-heading">
+          <h2 id="tips-heading" class="text-xl font-black">Near-hardware checklist</h2>
+          <ul class="mt-3 space-y-3 text-sm text-slate-700">
+            <li class="flex gap-3"><span aria-hidden="true">✅</span><span>Keep the projector awake and close while connecting.</span></li>
+            <li class="flex gap-3"><span aria-hidden="true">✅</span><span>Choose artwork after connection, or choose first and send once connected.</span></li>
+            <li class="flex gap-3"><span aria-hidden="true">✅</span><span>If anything fails, the matching panel explains how to retry.</span></li>
+          </ul>
+        </article>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const healthPill = $("health-pill");
+    const healthDetail = $("health-detail");
+    const connectionPill = $("connection-pill");
+    const connectionDetail = $("connection-detail");
+    const disconnectButton = $("disconnect-button");
+    const scanPill = $("scan-pill");
+    const lastChecked = $("last-checked");
+    const dropZone = $("drop-zone");
+    const fileInput = $("file-input");
+    const previewCard = $("preview-card");
+    const imagePreview = $("image-preview");
+    const fileName = $("file-name");
+    const fileDetail = $("file-detail");
+    const uploadButton = $("upload-button");
+    const uploadStatus = $("upload-status");
+    const uploadResult = $("upload-result");
+    const transferCard = $("transfer-card");
+    const transferReadyDetail = $("transfer-ready-detail");
+    const transferButton = $("transfer-button");
+    const cancelTransferButton = $("cancel-transfer-button");
+    const transferProgressTrack = $("transfer-progress-track");
+    const transferProgressBar = $("transfer-progress-bar");
+    const transferProgressDetail = $("transfer-progress-detail");
+    const transferStatus = $("transfer-status");
+    const transferResult = $("transfer-result");
+    const connectionPanel = $("connection-panel");
+    const scanButton = $("scan-button");
+    const scanStatus = $("scan-status");
+    const deviceList = $("device-list");
+    const actionStatus = $("action-status");
+    const actionResult = $("action-result");
+    const REMEMBERED_PROJECTOR_KEY = "smartSketcher.rememberedProjector";
+    const AUTO_RECONNECT_SUPPRESSED_KEY = "smartSketcher.autoReconnectSuppressed";
+    const AUTO_RECONNECT_COOLDOWN_MS = 30000;
+    const DEVICE_ACTION_LABELS = {
+      previous: "Previous drawing",
+      replay: "Replay current drawing",
+      next: "Next drawing"
+    };
+    let selectedFile = null;
+    let previewUrl = null;
+    let queuedImage = null;
+    let connectionState = { state: "unknown", active_address: null, name: null };
+    let transferState = { state: "idle", percent: 0, message: "No send has been started." };
+    let transferPollTimer = null;
+    let uploadRequestId = 0;
+    let uploadInProgress = false;
+    let autoReconnectInFlight = false;
+    let lastAutoReconnectAt = 0;
+
+    function pill(element, text, classes) {
+      element.textContent = text;
+      element.className = `mt-2 inline-flex rounded-full px-3 py-1 text-sm font-bold ${classes}`;
+    }
+
+    function setPanel(element, text, tone = "neutral") {
+      const tones = {
+        neutral: "bg-slate-50 text-slate-700",
+        good: "bg-emerald-50 text-emerald-900",
+        warn: "bg-amber-50 text-amber-950",
+        bad: "bg-rose-50 text-rose-900",
+        busy: "bg-sky-50 text-sky-900"
+      };
+      element.className = `mt-4 rounded-2xl p-4 text-sm ${tones[tone] || tones.neutral}`;
+      element.textContent = text;
+    }
+
+    function readablePayload(payload) {
+      if (payload == null || payload === "") return "No response body.";
+      if (typeof payload === "string") return payload;
+      if (typeof payload === "object") {
+        const status = payload.status || payload.state || payload.message || payload.detail;
+        if (typeof status === "string") return status;
+        return JSON.stringify(payload);
+      }
+      return String(payload);
+    }
+
+    function errorMessage(value) {
+      if (value == null || value === "") return "";
+      if (typeof value === "string") return value;
+      if (typeof value !== "object") return String(value);
+      if (Array.isArray(value)) {
+        const messages = value.map(errorMessage).filter(Boolean);
+        return messages.length ? messages.join("; ") : JSON.stringify(value);
+      }
+
+      for (const key of ["message", "detail", "error", "msg", "title", "reason", "code"]) {
+        const message = errorMessage(value[key]);
+        if (message) return message;
+      }
+
+      return JSON.stringify(value);
+    }
+
+    function explicitError(payload, fallback) {
+      if (!payload) return fallback;
+      if (typeof payload === "string") return payload;
+      for (const key of ["detail", "error", "message"]) {
+        const message = errorMessage(payload[key]);
+        if (message) return message;
+      }
+      return errorMessage(payload) || fallback;
+    }
+
+    async function parseResponse(response) {
+      const text = await response.text();
+      if (!text) return null;
+      try { return JSON.parse(text); } catch { return text; }
+    }
+
+    async function requestJson(url, options = {}) {
+      const response = await fetch(url, options);
+      const payload = await parseResponse(response);
+      if (!response.ok) {
+        throw new Error(explicitError(payload, `${response.status} ${response.statusText}`));
+      }
+      return payload;
+    }
+
+    function readStoredJson(key) {
+      try {
+        const value = window.localStorage.getItem(key);
+        return value ? JSON.parse(value) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function rememberedProjector() {
+      const device = readStoredJson(REMEMBERED_PROJECTOR_KEY);
+      if (!device || typeof device.address !== "string" || !device.address.trim()) return null;
+      return {
+        address: device.address.trim(),
+        name: typeof device.name === "string" && device.name.trim() ? device.name.trim() : null
+      };
+    }
+
+    function rememberProjector(connection) {
+      const address = connection && connection.active_address;
+      if (!address) return;
+      try {
+        window.localStorage.setItem(REMEMBERED_PROJECTOR_KEY, JSON.stringify({
+          address,
+          name: connection.name || null,
+          saved_at: new Date().toISOString()
+        }));
+      } catch {
+        return;
+      }
+      setAutoReconnectSuppressed(false);
+    }
+
+    function setAutoReconnectSuppressed(suppressed) {
+      try {
+        if (suppressed) {
+          window.localStorage.setItem(AUTO_RECONNECT_SUPPRESSED_KEY, "1");
+        } else {
+          window.localStorage.removeItem(AUTO_RECONNECT_SUPPRESSED_KEY);
+        }
+      } catch {
+        return;
+      }
+    }
+
+    function isAutoReconnectSuppressed() {
+      try {
+        return window.localStorage.getItem(AUTO_RECONNECT_SUPPRESSED_KEY) === "1";
+      } catch {
+        return false;
+      }
+    }
+
+    function projectorLabel(device) {
+      return device && device.name ? device.name : "projector";
+    }
+
+    function openConnectionPanel() {
+      connectionPanel.classList.remove("hidden");
+    }
+
+    function isConnectionBusy() {
+      const state = connectionState && connectionState.state;
+      return state === "connecting" || state === "disconnecting";
+    }
+
+    function renderObject(container, title, payload) {
+      container.innerHTML = "";
+      container.classList.remove("hidden");
+      const heading = document.createElement("h3");
+      heading.className = "text-base font-black text-slate-950";
+      heading.textContent = title;
+      container.appendChild(heading);
+
+      const data = payload && typeof payload === "object" && !Array.isArray(payload) && payload.metadata ? payload.metadata : payload;
+      if (data && typeof data === "object" && !Array.isArray(data)) {
+        const list = document.createElement("dl");
+        list.className = "mt-3 grid gap-2 sm:grid-cols-2";
+        Object.entries(data).filter(([, value]) => value != null && value !== "").forEach(([key, value]) => {
+          const row = document.createElement("div");
+          row.className = "min-w-0 rounded-xl bg-slate-50 p-3";
+          const dt = document.createElement("dt");
+          dt.className = "text-xs font-bold uppercase tracking-wide text-slate-500";
+          dt.textContent = key;
+          const dd = document.createElement("dd");
+          dd.className = "mt-1 break-all text-sm font-semibold text-slate-900";
+          dd.textContent = typeof value === "object" ? JSON.stringify(value) : String(value);
+          row.append(dt, dd);
+          list.appendChild(row);
+        });
+        container.appendChild(list);
+      } else {
+        const pre = document.createElement("pre");
+        pre.className = "mt-3 overflow-auto rounded-xl bg-slate-950 p-3 text-xs text-slate-50";
+        pre.textContent = readablePayload(data);
+        container.appendChild(pre);
+      }
+    }
+
+    function shortHash(value) {
+      return typeof value === "string" && value.length > 16 ? `${value.slice(0, 12)}…` : value;
+    }
+
+    function uploadSummary(payload) {
+      const metadata = payload && payload.metadata ? payload.metadata : {};
+      return {
+        filename: metadata.filename || "uploaded artwork",
+        target: Number.isFinite(metadata.target_width) && Number.isFinite(metadata.target_height)
+          ? `${metadata.target_width}×${metadata.target_height} RGB565`
+          : "160×128 RGB565",
+        output: Number.isFinite(metadata.output_bytes) ? `${formatBytes(metadata.output_bytes)} (${metadata.line_count || 128} lines)` : "queued",
+        sha256: shortHash(metadata.sha256),
+        processed_at: metadata.processed_at
+      };
+    }
+
+    function transferSummary(transfer) {
+      const image = transfer && transfer.image ? transfer.image : {};
+      const summary = {
+        state: transfer && transfer.state ? transfer.state : "idle",
+        progress: Number.isFinite(transfer && transfer.percent)
+          ? `${transfer.percent}% (${transfer.current_line || 0}/${transfer.total_lines || 128} lines)`
+          : "not started",
+        message: transfer && transfer.message ? transfer.message : "Send status is unavailable.",
+        elapsed_seconds: transfer && transfer.elapsed_seconds,
+        image: image.filename,
+        sha256: shortHash(image.sha256)
+      };
+      if (transfer && transfer.error) summary.error = transfer.error;
+      return summary;
+    }
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes)) return "";
+      const units = ["B", "KB", "MB", "GB"];
+      let value = bytes;
+      let unit = 0;
+      while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit += 1;
+      }
+      return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
+    }
+
+    function isProjectorConnected() {
+      return connectionState && connectionState.state === "connected";
+    }
+
+    function isTransferRunning() {
+      return transferState && transferState.state === "transferring";
+    }
+
+    function transferTone(state) {
+      if (state === "completed") return "good";
+      if (state === "failed" || state === "cancelled") return "bad";
+      if (state === "transferring") return "busy";
+      return queuedImage ? "warn" : "neutral";
+    }
+
+    function queuedImageSummary(metadata) {
+      if (!metadata) return "Choose artwork to prepare it for the projector.";
+      const bits = [];
+      if (metadata.filename) bits.push(metadata.filename);
+      if (Number.isFinite(metadata.output_bytes)) bits.push(formatBytes(metadata.output_bytes));
+      if (Number.isFinite(metadata.target_width) && Number.isFinite(metadata.target_height)) {
+        bits.push(`${metadata.target_width}×${metadata.target_height}`);
+      }
+      return bits.length ? `${bits.join(" · ")} is ready to send.` : "Prepared artwork is ready to send.";
+    }
+
+    function updateTransferControls() {
+      const running = isTransferRunning();
+      transferButton.disabled = running || !queuedImage || !isProjectorConnected();
+      cancelTransferButton.classList.toggle("hidden", !running);
+      cancelTransferButton.disabled = !running;
+    }
+
+    function updateDeviceConnectButtons() {
+      document.querySelectorAll("[data-connect-device]").forEach((button) => {
+        const isActive = isProjectorConnected() && button.dataset.address === connectionState.active_address;
+        button.disabled = isActive || isTransferRunning() || isConnectionBusy();
+        button.textContent = isActive ? "Connected" : "Use this projector";
+        button.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
+    }
+
+    function updateActionControls() {
+      const disabled = !isProjectorConnected() || isTransferRunning() || isConnectionBusy();
+      document.querySelectorAll("[data-device-action]").forEach((button) => {
+        button.disabled = disabled;
+      });
+      if (disabled && !isProjectorConnected()) {
+        actionStatus.textContent = "Connect a projector to use drawing controls.";
+      } else if (disabled && isTransferRunning()) {
+        actionStatus.textContent = "Drawing controls pause while an image is sending.";
+      } else if (!disabled && actionStatus.textContent === "Connect a projector to use drawing controls.") {
+        actionStatus.textContent = "Drawing controls are available.";
+      }
+    }
+
+    function updateConnectionActions() {
+      const state = connectionState.state || "unknown";
+      const remembered = rememberedProjector();
+      const busy = isConnectionBusy() || isTransferRunning();
+      scanButton.disabled = busy;
+      if (state === "connected") {
+        scanButton.textContent = "Find another projector";
+      } else if (state === "connecting") {
+        scanButton.textContent = "Connecting...";
+      } else if (remembered && !isAutoReconnectSuppressed()) {
+        scanButton.textContent = "Reconnect or scan";
+      } else {
+        scanButton.textContent = "Connect projector";
+      }
+    }
+
+    function updateQueuedImage(metadata) {
+      queuedImage = metadata || null;
+      if (queuedImage) {
+        transferCard.classList.remove("hidden");
+        transferReadyDetail.textContent = queuedImageSummary(queuedImage);
+        transferResult.classList.add("hidden");
+        if (!isTransferRunning()) {
+          setPanel(
+            transferStatus,
+            isProjectorConnected()
+              ? "Ready to send to the connected projector."
+              : "Artwork is ready. Connect a projector to send it.",
+            isProjectorConnected() ? "good" : "warn"
+          );
+        }
+      } else if (!isTransferRunning() && transferState.state === "idle") {
+        transferReadyDetail.textContent = "Choose artwork to prepare it for the projector.";
+      }
+      updateTransferControls();
+    }
+
+    function updateTransferUi(transfer, options = {}) {
+      if (transfer && typeof transfer === "object") {
+        transferState = transfer;
+      }
+      const state = transferState.state || "idle";
+      const percent = Number.isFinite(transferState.percent) ? transferState.percent : 0;
+      const lineText = Number.isFinite(transferState.current_line) && Number.isFinite(transferState.total_lines)
+        ? `Line ${transferState.current_line} of ${transferState.total_lines}`
+        : "No line progress yet";
+      const showProgress = Boolean(transferState.id) && state !== "idle";
+      transferCard.classList.toggle("hidden", !queuedImage && state === "idle");
+      transferProgressTrack.classList.toggle("hidden", !showProgress);
+      transferProgressDetail.classList.toggle("hidden", !showProgress);
+      transferProgressBar.style.width = `${Math.max(0, Math.min(percent, 100))}%`;
+      transferProgressDetail.textContent = showProgress ? `${percent.toFixed(percent % 1 === 0 ? 0 : 1)}% · ${lineText}` : "Send has not started yet.";
+      let message = transferState.message || "Send status is unavailable.";
+      if (state === "idle") {
+        if (queuedImage && isProjectorConnected()) {
+          message = "Ready to send to the connected projector.";
+        } else if (queuedImage) {
+          message = "Artwork is ready. Connect a projector to send it.";
+        } else {
+          message = "Choose artwork and connect a projector to enable sending.";
+        }
+      }
+      setPanel(transferStatus, message, transferTone(state));
+      if (options.renderResult || ["completed", "failed", "cancelled"].includes(state)) {
+        renderObject(transferResult, "Send status", transferSummary(transferState));
+      }
+      updateTransferControls();
+      updateDeviceConnectButtons();
+      updateConnectionActions();
+      updateActionControls();
+    }
+
+    function updateConnectionStatus(connection, message) {
+      connectionState = connection && typeof connection === "object"
+        ? connection
+        : { state: "unknown", active_address: null, name: null };
+      const state = connectionState.state || "unknown";
+      const classes = {
+        connected: "bg-emerald-300 text-emerald-950",
+        connecting: "bg-sky-300 text-sky-950",
+        disconnecting: "bg-sky-300 text-sky-950",
+        disconnected: "bg-slate-200 text-slate-900",
+        unknown: "bg-slate-200 text-slate-900"
+      };
+      pill(connectionPill, state.charAt(0).toUpperCase() + state.slice(1), classes[state] || classes.unknown);
+      if (message) {
+        connectionDetail.textContent = message;
+      } else if (state === "connected") {
+        const label = connectionState.name || "Projector";
+        connectionDetail.textContent = `${label} is connected and ready.`;
+      } else if (state === "connecting") {
+        connectionDetail.textContent = `Connecting to ${connectionState.name || "selected projector"}...`;
+      } else if (state === "disconnecting") {
+        connectionDetail.textContent = "Disconnecting projector...";
+      } else {
+        const remembered = rememberedProjector();
+        connectionDetail.textContent = remembered && !isAutoReconnectSuppressed()
+          ? `No projector is connected. The app can reconnect to ${projectorLabel(remembered)}.`
+          : "No projector is connected. Use Connect projector to scan nearby devices.";
+      }
+      disconnectButton.classList.toggle("hidden", state !== "connected");
+      disconnectButton.disabled = state !== "connected" || isTransferRunning();
+      updateTransferControls();
+      updateDeviceConnectButtons();
+      updateConnectionActions();
+      updateActionControls();
+    }
+
+    function stopTransferPolling() {
+      if (transferPollTimer) {
+        clearTimeout(transferPollTimer);
+        transferPollTimer = null;
+      }
+    }
+
+    async function refreshTransferState() {
+      stopTransferPolling();
+      try {
+        const payload = await requestJson("/api/projector/transfer", { cache: "no-store" });
+        updateTransferUi(payload.transfer, { renderResult: payload.transfer && payload.transfer.state !== "idle" });
+        if (payload.transfer && payload.transfer.state === "transferring") {
+          transferPollTimer = setTimeout(refreshTransferState, 1000);
+        }
+      } catch (error) {
+        setPanel(transferStatus, `Send status failed: ${error.message}`, "bad");
+      }
+    }
+
+    function canAutoReconnect(payload) {
+      if (autoReconnectInFlight || isAutoReconnectSuppressed() || isProjectorConnected() || isTransferRunning()) return false;
+      if (payload && (payload.device_operation || payload.scanning)) return false;
+      if (!rememberedProjector()) return false;
+      return Date.now() - lastAutoReconnectAt >= AUTO_RECONNECT_COOLDOWN_MS;
+    }
+
+    async function maybeAutoReconnect(payload) {
+      if (!canAutoReconnect(payload)) return;
+      const remembered = rememberedProjector();
+      autoReconnectInFlight = true;
+      lastAutoReconnectAt = Date.now();
+      updateConnectionStatus(
+        { state: "connecting", active_address: remembered.address, name: remembered.name },
+        `Reconnecting to ${projectorLabel(remembered)}...`
+      );
+      try {
+        await connectProjector(remembered, null, { automatic: true });
+      } finally {
+        autoReconnectInFlight = false;
+      }
+    }
+
+    async function pollHealth() {
+      pill(healthPill, "Checking", "bg-amber-300 text-amber-950");
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
+      try {
+        const payload = await requestJson("/api/health", { cache: "no-store", signal: controller.signal });
+        pill(healthPill, "Healthy", "bg-emerald-300 text-emerald-950");
+        const bleText = payload.ble && payload.ble.available ? "BLE ready" : "BLE unavailable";
+        const queuedText = payload.queued_image ? "artwork queued" : "no artwork queued";
+        healthDetail.textContent = `Backend OK · ${bleText} · ${queuedText}.`;
+        updateConnectionStatus(payload.connection);
+        if (!uploadInProgress) {
+          updateQueuedImage(payload.queued_image);
+        }
+        updateTransferUi(payload.transfer);
+        if (payload.transfer && payload.transfer.state === "transferring" && !transferPollTimer) {
+          transferPollTimer = setTimeout(refreshTransferState, 1000);
+        }
+        maybeAutoReconnect(payload);
+      } catch (error) {
+        pill(healthPill, "Unavailable", "bg-rose-300 text-rose-950");
+        healthDetail.textContent = error.name === "AbortError" ? "Health check timed out." : error.message;
+        pill(connectionPill, navigator.onLine ? "Backend offline" : "Browser offline", "bg-rose-300 text-rose-950");
+        connectionDetail.textContent = navigator.onLine ? "The page loaded, but /api/health did not respond." : "Reconnect this device to the network.";
+        disconnectButton.classList.add("hidden");
+      } finally {
+        clearTimeout(timeout);
+        lastChecked.textContent = `Last checked ${new Date().toLocaleTimeString()}`;
+      }
+    }
+
+    function setScanState(text, tone = "idle") {
+      const classes = {
+        idle: "bg-slate-200 text-slate-900",
+        busy: "bg-sky-300 text-sky-950",
+        good: "bg-emerald-300 text-emerald-950",
+        bad: "bg-rose-300 text-rose-950"
+      };
+      pill(scanPill, text, classes[tone] || classes.idle);
+    }
+
+    function selectFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        setPanel(uploadStatus, "Please choose an image file.", "bad");
+        return;
+      }
+      selectedFile = file;
+      const requestId = ++uploadRequestId;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      imagePreview.src = previewUrl;
+      fileName.textContent = file.name;
+      fileDetail.textContent = `${file.type || "Image"} · ${formatBytes(file.size)}`;
+      previewCard.classList.remove("hidden");
+      uploadResult.classList.add("hidden");
+      uploadButton.classList.add("hidden");
+      uploadButton.disabled = true;
+      updateQueuedImage(null);
+      updateTransferUi({ state: "idle", percent: 0, message: "Preparing selected artwork for the projector." });
+      setPanel(uploadStatus, "Preparing image for the projector...", "busy");
+      uploadSelectedFile(requestId);
+    }
+
+    async function uploadSelectedFile(requestId = ++uploadRequestId) {
+      if (!selectedFile) {
+        setPanel(uploadStatus, "Choose an image first.", "bad");
+        return;
+      }
+      const file = selectedFile;
+      uploadInProgress = true;
+      uploadButton.disabled = true;
+      uploadButton.classList.add("hidden");
+      setPanel(uploadStatus, "Preparing image for the projector...", "busy");
+      const formData = new FormData();
+      formData.append("file", file, file.name);
+      try {
+        const payload = await requestJson("/api/upload", { method: "POST", body: formData });
+        if (requestId !== uploadRequestId) return;
+        updateQueuedImage(payload.metadata);
+        setPanel(uploadStatus, "Image is ready. Review it, then send when the projector is connected.", "good");
+        renderObject(uploadResult, "Prepared artwork", uploadSummary(payload));
+        updateTransferUi({
+          state: "idle",
+          percent: 0,
+          message: isProjectorConnected()
+            ? "Ready to send to the connected projector."
+            : "Artwork is ready. Connect a projector to send it."
+        });
+      } catch (error) {
+        if (requestId !== uploadRequestId) return;
+        uploadResult.classList.add("hidden");
+        uploadButton.textContent = "Try preparing again";
+        uploadButton.classList.remove("hidden");
+        setPanel(uploadStatus, `Image preparation failed: ${error.message}`, "bad");
+      } finally {
+        if (requestId === uploadRequestId) {
+          uploadInProgress = false;
+          uploadButton.disabled = false;
+        }
+      }
+    }
+
+    function deviceValue(device, keys, fallback = "Unknown") {
+      for (const key of keys) {
+        if (device && device[key] != null && device[key] !== "") return device[key];
+      }
+      return fallback;
+    }
+
+    function renderDevices(payload) {
+      deviceList.innerHTML = "";
+      const devices = Array.isArray(payload) ? payload : (payload && (payload.devices || payload.results || payload.found)) || [];
+      if (!Array.isArray(devices) || devices.length === 0) {
+        deviceList.innerHTML = '<div class="rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-950">No devices were returned by the scan.</div>';
+        return 0;
+      }
+      const sortedDevices = [...devices].sort((a, b) => {
+        const aCandidate = Boolean(a && a.is_projector_candidate);
+        const bCandidate = Boolean(b && b.is_projector_candidate);
+        return Number(bCandidate) - Number(aCandidate);
+      });
+      sortedDevices.forEach((device) => {
+        const card = document.createElement("article");
+        const isCandidate = Boolean(device && device.is_projector_candidate);
+        card.className = isCandidate
+          ? "rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm"
+          : "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm";
+        const name = deviceValue(device, ["name", "local_name", "device_name"], "Unnamed device");
+        const address = deviceValue(device, ["address", "addr", "mac", "id"], "No address");
+        const rssi = deviceValue(device, ["rssi", "RSSI", "signal"], "RSSI unknown");
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-black text-slate-950"></h3>
+              <p class="mt-1 break-all font-mono text-sm text-slate-600"></p>
+            </div>
+            <span class="shrink-0 rounded-full bg-indigo-50 px-3 py-1 text-sm font-bold text-indigo-800"></span>
+          </div>`;
+        card.querySelector("h3").textContent = String(name);
+        card.querySelector("p").textContent = String(address);
+        card.querySelector("span").textContent = isCandidate ? "Likely projector" : (String(rssi).includes("dBm") ? String(rssi) : `${rssi} dBm`);
+        const controls = document.createElement("div");
+        controls.className = "mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between";
+        const hint = document.createElement("p");
+        hint.className = "text-xs font-semibold text-slate-500";
+        hint.textContent = isCandidate
+          ? "Recommended match. Select it to send artwork and use projector controls."
+          : "Choose this only if you recognize it as your projector.";
+        const connectButton = document.createElement("button");
+        connectButton.type = "button";
+        connectButton.dataset.connectDevice = "true";
+        connectButton.dataset.address = String(address);
+        connectButton.className = "touch-target rounded-2xl bg-indigo-700 px-5 py-3 text-base font-black text-white shadow-sm transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:bg-slate-300";
+        connectButton.textContent = isProjectorConnected() && connectionState.active_address === String(address) ? "Connected" : "Use this projector";
+        connectButton.setAttribute("aria-label", `Connect to ${name} at ${address}`);
+        connectButton.addEventListener("click", () => connectProjector({ name, address }, connectButton));
+        controls.append(hint, connectButton);
+        card.appendChild(controls);
+        deviceList.appendChild(card);
+      });
+      updateDeviceConnectButtons();
+      return devices.length;
+    }
+
+    async function connectProjector(device, button, options = {}) {
+      const address = device && device.address;
+      if (!address || address === "No address") {
+        setPanel(scanStatus, "Cannot connect: this device did not include an address.", "bad");
+        return;
+      }
+      if (!options.automatic) openConnectionPanel();
+      const buttons = [...document.querySelectorAll("[data-connect-device]")];
+      buttons.forEach((control) => control.disabled = true);
+      scanButton.disabled = true;
+      updateConnectionStatus({ state: "connecting", active_address: String(address), name: device.name });
+      setPanel(scanStatus, `${options.automatic ? "Reconnecting" : "Connecting"} to ${projectorLabel(device)}...`, "busy");
+      try {
+        const payload = await requestJson("/api/projector/connect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address: String(address), name: device.name || null })
+        });
+        rememberProjector(payload.connection);
+        updateConnectionStatus(payload.connection, `${payload.connection.name || device.name || "Projector"} is connected and ready.`);
+        const warnings = Array.isArray(payload.warnings) && payload.warnings.length ? ` Warning: ${payload.warnings.join(" ")}` : "";
+        setPanel(scanStatus, `Projector connected.${warnings}`, warnings ? "warn" : "good");
+        await pollHealth();
+      } catch (error) {
+        updateConnectionStatus(
+          { state: "disconnected", active_address: null, name: null },
+          options.automatic ? `Could not reconnect automatically: ${error.message}` : undefined
+        );
+        setPanel(scanStatus, `${options.automatic ? "Reconnect" : "Connect"} failed: ${error.message}`, "bad");
+      } finally {
+        scanButton.disabled = false;
+        updateDeviceConnectButtons();
+        updateTransferControls();
+        updateConnectionActions();
+        updateActionControls();
+      }
+    }
+
+    async function scanDevices() {
+      setAutoReconnectSuppressed(false);
+      openConnectionPanel();
+      scanButton.disabled = true;
+      setScanState("Scanning", "busy");
+      setPanel(scanStatus, "Scanning for nearby smART sketcher devices...", "busy");
+      try {
+        const payload = await requestJson("/api/scan", { method: "POST" });
+        const count = renderDevices(payload);
+        setScanState(count ? "Found" : "No devices", count ? "good" : "bad");
+        setPanel(scanStatus, count ? `Scan complete. Found ${count} device${count === 1 ? "" : "s"}. Choose the projector to continue.` : "No devices found. Wake the projector, move closer, and scan again.", count ? "good" : "warn");
+      } catch (error) {
+        deviceList.innerHTML = "";
+        setScanState("Failed", "bad");
+        setPanel(scanStatus, `Scan failed: ${error.message}`, "bad");
+      } finally {
+        scanButton.disabled = false;
+        updateConnectionActions();
+      }
+    }
+
+    async function sendDeviceAction(action, button) {
+      if (!isProjectorConnected()) {
+        setPanel(actionStatus, "Connect a projector before using drawing controls.", "bad");
+        updateActionControls();
+        return;
+      }
+      const buttons = [...document.querySelectorAll("[data-device-action]")];
+      buttons.forEach((control) => control.disabled = true);
+      const label = DEVICE_ACTION_LABELS[action] || action;
+      setPanel(actionStatus, `Sending ${label.toLowerCase()} command...`, "busy");
+      try {
+        const payload = await requestJson(`/api/device/${action}`, { method: "POST" });
+        setPanel(actionStatus, `${label} command completed.`, "good");
+        renderObject(actionResult, "Device response", payload);
+      } catch (error) {
+        actionResult.classList.add("hidden");
+        setPanel(actionStatus, `${label} failed: ${error.message}`, "bad");
+      } finally {
+        updateActionControls();
+      }
+    }
+
+    async function transferQueuedArtwork() {
+      if (!queuedImage) {
+        setPanel(transferStatus, "Choose artwork first. The app will prepare it automatically.", "bad");
+        return;
+      }
+      if (!isProjectorConnected()) {
+        openConnectionPanel();
+        setPanel(transferStatus, "Connect a projector before sending artwork.", "bad");
+        return;
+      }
+      transferButton.disabled = true;
+      transferResult.classList.add("hidden");
+      setPanel(transferStatus, "Starting send to projector...", "busy");
+      try {
+        const payload = await requestJson("/api/projector/transfer", { method: "POST" });
+        updateTransferUi(payload.transfer, { renderResult: true });
+        await refreshTransferState();
+      } catch (error) {
+        setPanel(transferStatus, `Send failed to start: ${error.message}`, "bad");
+        updateTransferControls();
+      }
+    }
+
+    async function cancelTransfer() {
+      cancelTransferButton.disabled = true;
+      setPanel(transferStatus, "Requesting send cancellation...", "busy");
+      try {
+        const payload = await requestJson("/api/projector/transfer/cancel", { method: "POST" });
+        updateTransferUi(payload.transfer, { renderResult: true });
+        if (payload.transfer && payload.transfer.state === "transferring") {
+          transferPollTimer = setTimeout(refreshTransferState, 1000);
+        }
+      } catch (error) {
+        setPanel(transferStatus, `Cancel failed: ${error.message}`, "bad");
+      } finally {
+        updateTransferControls();
+      }
+    }
+
+    async function disconnectProjector() {
+      setAutoReconnectSuppressed(true);
+      disconnectButton.disabled = true;
+      updateConnectionStatus({ ...connectionState, state: "disconnecting" }, "Disconnecting projector...");
+      try {
+        const payload = await requestJson("/api/projector/disconnect", { method: "POST" });
+        updateConnectionStatus(payload.connection, "Projector disconnected. Auto-reconnect is paused until you connect again.");
+        setPanel(scanStatus, "Projector disconnected. Use Connect projector when you want to reconnect.", "neutral");
+        await pollHealth();
+      } catch (error) {
+        setPanel(scanStatus, `Disconnect failed: ${error.message}`, "bad");
+        await pollHealth();
+      }
+    }
+
+    dropZone.addEventListener("click", (event) => {
+      if (event.target !== fileInput && !event.target.closest("label")) fileInput.click();
+    });
+    dropZone.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        fileInput.click();
+      }
+    });
+    ["dragenter", "dragover"].forEach((type) => {
+      dropZone.addEventListener(type, (event) => {
+        event.preventDefault();
+        dropZone.classList.add("border-sky-500", "bg-sky-50", "ring-4", "ring-sky-100");
+      });
+    });
+    ["dragleave", "drop"].forEach((type) => {
+      dropZone.addEventListener(type, (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("border-sky-500", "bg-sky-50", "ring-4", "ring-sky-100");
+      });
+    });
+    dropZone.addEventListener("drop", (event) => selectFile(event.dataTransfer.files[0]));
+    fileInput.addEventListener("change", (event) => selectFile(event.target.files[0]));
+    uploadButton.addEventListener("click", () => uploadSelectedFile());
+    transferButton.addEventListener("click", transferQueuedArtwork);
+    cancelTransferButton.addEventListener("click", cancelTransfer);
+    scanButton.addEventListener("click", scanDevices);
+    disconnectButton.addEventListener("click", disconnectProjector);
+    document.querySelectorAll("[data-device-action]").forEach((button) => {
+      button.addEventListener("click", () => sendDeviceAction(button.dataset.deviceAction, button));
+    });
+    window.addEventListener("online", pollHealth);
+    window.addEventListener("offline", () => {
+      pill(connectionPill, "Browser offline", "bg-rose-300 text-rose-950");
+      connectionDetail.textContent = "Reconnect this device to the network.";
+    });
+
+    uploadButton.disabled = true;
+    uploadButton.classList.add("hidden");
+    transferButton.disabled = true;
+    cancelTransferButton.disabled = true;
+    setScanState("Idle");
+    updateTransferUi(transferState);
+    updateConnectionStatus(connectionState);
+    updateActionControls();
+    pollHealth();
+    setInterval(pollHealth, 5000);
+  </script>
+</body>
+</html>

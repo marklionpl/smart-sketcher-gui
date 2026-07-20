@@ -1,0 +1,59 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments and uv local state
+.venv/
+venv/
+env/
+ENV/
+.uv-cache/
+.exe-build/
+
+# Packaging and build artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Test, lint, type-check, and coverage artifacts
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyre/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.cover
+
+# Local configuration and runtime output
+.env
+.env.*
+!.env.example
+*.log
+*.pid
+*.sqlite
+*.sqlite3
+*.db
+.playwright-mcp/
+
+# Local sample artwork; public screenshots live in docs\screenshots\
+images/
+
+# Local product planning documents
+PRD/
+
+# Editor and OS metadata
+.vscode/*
+!.vscode/
+!.vscode/mcp.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Optional upstream checkout; keep it external to this GUI repository
+smart_sketcher_tools/

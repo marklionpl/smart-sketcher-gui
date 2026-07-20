@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=80.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smart-sketcher-gui"
+version = "1.0.0"
+description = "Local FastAPI web GUI for sending artwork to a smART sketcher projector."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.139.2",
+    "uvicorn==0.51.0",
+    "jinja2==3.1.6",
+    "python-multipart==0.0.32",
+    "pillow==12.3.0",
+    "bleak==3.0.2",
+]
+
+[project.scripts]
+smart-sketcher-gui = "app.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+exclude = ["smart_sketcher_tools*"]
+
+[tool.setuptools.package-data]
+app = ["templates/*.html"]

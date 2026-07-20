@@ -4,7 +4,26 @@ An unofficial helper for parents who want to send their own pictures to a smART 
 
 You bought a drawing toy because your kid wants to draw. Then you discover that the app experience can feel limiting, especially when all you want is to use a simple dinosaur, football badge, birthday card, homework picture, or rainy-day coloring idea you already have. This project gives you a local, parent-friendly web page: pick a picture, connect the projector, send it, and let the child trace.
 
-It runs on your own Windows PC. Your pictures are prepared locally and are not uploaded to this project, a cloud service, or an account.
+It runs on your Windows PC. Your pictures are prepared locally and are not uploaded to this project, a cloud service, or an account.
+
+## Download and start
+
+Download **SmartSketcherGUI.exe** from the [latest GitHub release](https://github.com/marklionpl/smart-sketcher-gui/releases/latest/download/SmartSketcherGUI.exe), then double-click it.
+
+Keep the black window open while using the app. The browser page opens on the PC, and the same window also shows phone/tablet links for devices on your home Wi-Fi.
+
+Use it on a trusted home network. The app is visible to other devices on the same Wi-Fi while it is running, which is handy for a phone or tablet but not something to use on public Wi-Fi.
+
+## Quick use
+
+1. Power on the projector and keep it close to the PC.
+2. Start **SmartSketcherGUI.exe**.
+3. Select **Connect projector**.
+4. Pick or drag in a picture.
+5. Select **Send to projector**.
+6. Put paper on the projector board and let the child trace.
+
+To use a phone or tablet, connect it to the same home Wi-Fi and open one of the phone/tablet links shown in the PC window. The PC still talks to the projector; the phone/tablet is just a convenient remote control.
 
 ## What it does
 
@@ -12,7 +31,7 @@ It runs on your own Windows PC. Your pictures are prepared locally and are not u
 - Prepares the picture automatically for the projector.
 - Sends the prepared picture to a nearby smART sketcher Projector 2.0.
 - Gives you a simple browser page instead of a command line.
-- Can be used from the PC, or from a phone/tablet on the same trusted home Wi-Fi while the PC does the projector connection.
+- Works from the PC, or from a phone/tablet on the same trusted home Wi-Fi.
 
 ## Screenshots
 
@@ -39,40 +58,20 @@ The original smart-sketcher-tools project showed that the projector could receiv
 | Craft table with one PC | Run it on the family laptop and control it from the laptop browser. |
 | Sofa or kitchen table setup | Run it on the PC, open the page from a phone, and choose the picture from there. |
 
-## How to use it on a Windows PC
+## Other ways to start
 
-1. Power on the projector and keep it close to the PC.
-2. Start the app.
-3. Open the page in your browser if it does not open automatically.
-4. Select **Connect projector**.
-5. Pick or drag in a picture.
-6. Select **Send to projector**.
-7. Put paper on the projector board and let the child trace.
-
-If you received a ready-made `SmartSketcherGUI.exe`, double-click it and leave the window open while using the page.
-
-If you are running from this repository, use:
+If you are running from this repository instead of the downloaded EXE, use the Windows launcher:
 
 ```powershell
 .\Start Smart Sketcher GUI.ps1
 ```
 
-## How to use it from a phone or tablet
-
-The PC still runs the app and talks to the projector. The phone or tablet is just a convenient remote control.
-
-1. Connect the PC and phone/tablet to the same trusted home Wi-Fi.
-2. Start the app in LAN mode:
+Or run the app directly:
 
 ```powershell
-uv run smart-sketcher-gui --lan
+uv sync
+uv run smart-sketcher-gui
 ```
-
-3. The PC window prints a local network address.
-4. Open that address on the phone/tablet.
-5. Choose the picture from the phone/tablet and send it to the projector.
-
-Use LAN mode only at home or on another network you trust. Do not use it on public Wi-Fi.
 
 ## Parent notes
 
@@ -114,7 +113,7 @@ Most users can ignore this section.
 | Install/sync dependencies | `uv sync` |
 | Start normally | `uv run smart-sketcher-gui` |
 | Start without opening a browser | `uv run smart-sketcher-gui --no-browser` |
-| Start for phone/tablet use on trusted LAN | `uv run smart-sketcher-gui --lan` |
+| Keep the web page private to this PC | `uv run smart-sketcher-gui --local-only` |
 | Auto-reload while editing `app\` files | `uv run smart-sketcher-gui --reload` |
 | Build a compact Windows executable | `.\build_exe.ps1` |
 | Check Python syntax | `python -m py_compile app\__init__.py app\main.py` |
@@ -125,8 +124,8 @@ Most users can ignore this section.
 - Backend and local server: `app\main.py`
 - Browser dashboard: `app\templates\index.html`
 - Screenshot assets: `docs\screenshots`
-- Default address: `127.0.0.1:8000`, which means local PC only.
-- LAN mode: `uv run smart-sketcher-gui --lan`, for trusted home networks only.
+- Default server binding: `0.0.0.0:8000`, so phone/tablet control works on trusted home Wi-Fi.
+- PC-only binding: `uv run smart-sketcher-gui --local-only`
 
 The app is intentionally local-first. Uploaded images are read into memory, prepared for the projector, and kept as local runtime state rather than written to disk.
 

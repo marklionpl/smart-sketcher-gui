@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "leotik-sketcher",
+  "compatibility_date": "2026-12-19",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "../../pwa",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+  // Phase 3 (uncomment once leotik.pl zone is Active on Cloudflare):
+  // "routes": [
+  //   { "pattern": "sketcher.leotik.pl", "custom_domain": true }
+  // ]
+}

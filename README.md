@@ -1,5 +1,15 @@
 # smART sketcher GUI
 
+> **Moved to a zero-install browser web app!**
+>
+> This project has evolved into a 100% local **Web Bluetooth PWA** — no install, no `.exe` warnings, no accounts, and works offline right in Chrome or Edge (Android, Windows, macOS, Linux):
+>
+> - **Live web app (English):** **<https://sketcher.leotik.pl/>**
+> - **Live web app (Polski):** **<https://sketcher.leotik.pl/pl/>**
+> - **New public web source repository:** **<https://github.com/marklionpl/smart-sketcher-web>**
+>
+> This Python / Windows `.exe` repository is now in **legacy / maintenance mode** — recommended only if you need **iPhone/iPad (Safari)** or **Firefox** support (which lack Web Bluetooth) via a home Wi-Fi PC bridge.
+
 An unofficial helper for parents who want to send their own pictures to a smART sketcher Projector 2.0 without fighting the official app.
 
 You bought a drawing toy because your kid wants to draw. Then you discover that the app experience can feel limiting, especially when all you want is to use a simple dinosaur, football badge, birthday card, homework picture, or rainy-day coloring idea you already have. This project gives you a local, parent-friendly web page: pick a picture, connect the projector, send it, and let the child trace.
